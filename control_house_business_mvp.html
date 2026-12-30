@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Control House | Business MVP</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    .nav-btn.active { background:#2563eb; color:white; box-shadow:0 8px 20px rgba(37,99,235,.16); }
+    .nav-btn:not(.active):hover { background:#e2e8f0; }
+    .card { background:white; border:1px solid #e2e8f0; border-radius:16px; box-shadow:0 1px 2px rgba(15,23,42,.03); }
+    input, select { min-width:0; }
+    .field { width:100%; border:1px solid #cbd5e1; border-radius:9px; padding:10px 11px; font-size:13px; background:white; outline:none; }
+    .field:focus { border-color:#3b82f6; box-shadow:0 0 0 3px rgba(59,130,246,.12); }
+    .btn { border-radius:9px; padding:10px 14px; font-size:13px; font-weight:650; transition:.15s; }
+    .btn-primary { background:#2563eb; color:white; } .btn-primary:hover { background:#1d4ed8; }
+    .btn-muted { background:#f1f5f9; color:#334155; } .btn-muted:hover { background:#e2e8f0; }
+    .table th { color:#64748b; font-size:11px; text-transform:uppercase; letter-spacing:.04em; font-weight:700; padding:10px 9px; white-space:nowrap; }
+    .table td { padding:12px 9px; border-top:1px solid #f1f5f9; font-size:13px; }
+    .section-title { font-size:20px; font-weight:750; color:#0f172a; letter-spacing:-.025em; }
+    .muted { color:#64748b; }
+    .hidden-section { display:none; }
+    .pill { border-radius:999px; padding:4px 8px; font-size:11px; font-weight:650; display:inline-block; }
+    @media(max-width:767px){ .shell { padding:14px!important; } }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+<header class="bg-slate-950 text-white sticky top-0 z-40 shadow-lg">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+    <div class="flex items-center gap-3 min-w-0">
+      <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center font-black">CH</div>
+      <div class="min-w-0"><div class="font-bold tracking-tight text-sm sm:text-base">CONTROL HOUSE</div><div class="text-[10px] text-blue-300 tracking-[.18em] font-semibold">BUSINESS MVP · PROTOTIPO</div></div>
+    </div>
+    <div class="flex items-center gap-2">
+      <span class="hidden sm:inline text-xs text-slate-400">Vista de usuario</span>
+      <select id="activeUser" class="bg-slate-800 text-slate-100 border border-slate-700 rounded-lg px-2 py-2 text-xs">
+        <option value="Admin">Admin</option><option value="Basilio">Basilio</option><option value="Marketing">Marketing</option>
+      </select>
+      <button class="btn bg-amber-500 hover:bg-amber-600 text-slate-950 hidden sm:block" onclick="closeCurrentMonth()">Cerrar mes</button>
+    </div>
+  </div>
+</header>
+
+<div class="max-w-7xl mx-auto shell p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-[230px_minmax(0,1fr)] gap-6">
+  <aside class="space-y-4">
+    <nav class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-2" aria-label="Navegación principal">
+      <button class="nav-btn active text-left rounded-xl px-3 py-3 text-sm font-semibold flex items-center gap-3" data-section="resumen"><span class="text-xs opacity-60">01</span> Resumen</button>
+      <button class="nav-btn text-left rounded-xl px-3 py-3 text-sm font-semibold flex items-center gap-3" data-section="finanzas"><span class="text-xs opacity-60">02</span> Finanzas</button>
+      <button class="nav-btn text-left rounded-xl px-3 py-3 text-sm font-semibold flex items-center gap-3" data-section="clientes"><span class="text-xs opacity-60">03</span> Clientes</button>
+      <button class="nav-btn text-left rounded-xl px-3 py-3 text-sm font-semibold flex items-center gap-3" data-section="proyectos"><span class="text-xs opacity-60">04</span> Proyectos</button>
+      <button class="nav-btn text-left rounded-xl px-3 py-3 text-sm font-semibold flex items-center gap-3" data-section="objetivos"><span class="text-xs opacity-60">05</span> Objetivos</button>
+      <button class="nav-btn text-left rounded-xl px-3 py-3 text-sm font-semibold flex items-center gap-3" data-section="configuracion"><span class="text-xs opacity-60">06</span> Configuración</button>
+    </nav>
+    <div class="card p-4">
+      <div class="flex items-center justify-between mb-3"><h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Alertas clave</h3><span id="alertCount" class="pill bg-slate-100 text-slate-600">0</span></div>
+      <div id="alertsContainer" class="space-y-2 text-xs"><p class="text-slate-400">No hay alertas.</p></div>
+    </div>
+    <div class="rounded-xl bg-blue-50 border border-blue-100 p-4">
+      <div class="text-xs font-bold text-blue-800 mb-1">MODO PROTOTIPO</div>
+      <p class="text-xs leading-relaxed text-blue-700">Los datos se guardan en este navegador. No hay conexión con Supabase, WhatsApp ni Meta Ads.</p>
+    </div>
+  </aside>
+
+  <main class="min-w-0 space-y-6">
+    <section id="resumen" class="space-y-5">
+      <div class="flex flex-wrap justify-between items-end gap-2"><div><p class="text-xs font-semibold uppercase tracking-wider text-blue-600">Panel de control</p><h1 class="text-2xl font-bold tracking-tight">Resumen ejecutivo</h1><p class="text-sm muted">Una lectura rápida de la salud de Control House.</p></div><div class="text-xs muted" id="todayLabel"></div></div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+        <div class="card p-4"><div class="text-xs font-semibold text-slate-500 uppercase">Facturación cobrada</div><div id="kpiFacturacion" class="text-2xl font-bold mt-2">Gs. 0</div><div class="text-xs text-slate-400 mt-1">Ingresos comerciales cobrados</div></div>
+        <div class="card p-4"><div class="text-xs font-semibold text-slate-500 uppercase">Gastos registrados</div><div id="kpiGastos" class="text-2xl font-bold mt-2">Gs. 0</div><div class="text-xs text-slate-400 mt-1">Gastos e inversiones pagados</div></div>
+        <div class="card p-4"><div class="text-xs font-semibold text-slate-500 uppercase">Resultado estimado</div><div id="kpiGanancia" class="text-2xl font-bold mt-2">Gs. 0</div><div class="text-xs text-slate-400 mt-1">Ingresos menos gastos registrados</div></div>
+        <div class="card p-4"><div class="text-xs font-semibold text-slate-500 uppercase">Saldo de caja y banco</div><div id="kpiCaja" class="text-2xl font-bold mt-2">Gs. 0</div><div class="text-xs text-slate-400 mt-1">Saldo estimado del prototipo</div></div>
+      </div>
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+        <div class="card p-5">
+          <h2 class="font-bold mb-1">Caja: disponible y compromisos</h2><p class="text-xs muted mb-5">Vista simplificada de fondos y pagos pendientes.</p>
+          <div class="space-y-4">
+            <div><div class="flex justify-between text-sm mb-2"><span>Disponible estimado</span><strong id="saludLibre">Gs. 0</strong></div><div class="h-2 bg-slate-100 rounded-full overflow-hidden"><div id="barLibre" class="h-full bg-emerald-500 rounded-full" style="width:0%"></div></div></div>
+            <div><div class="flex justify-between text-sm mb-2"><span>Compromisos registrados</span><strong id="saludComprometido">Gs. 0</strong></div><div class="h-2 bg-slate-100 rounded-full overflow-hidden"><div id="barComprometido" class="h-full bg-amber-500 rounded-full" style="width:0%"></div></div></div>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-4">Los compromisos se calculan con movimientos pendientes. Completar el modelo de cuentas por pagar antes de usarlo para decisiones reales.</p>
+        </div>
+        <div class="card p-5">
+          <div class="flex justify-between items-start gap-2"><div><h2 class="font-bold">Meta de facturación</h2><p class="text-xs muted mt-1">Avance sobre el objetivo configurado.</p></div><span id="metaProgressPercent" class="text-lg font-bold text-blue-600">0%</span></div>
+          <div class="text-sm font-semibold mt-5 mb-2" id="metaTarget">Meta: Gs. 0</div><div class="h-3 bg-slate-100 rounded-full overflow-hidden"><div id="barMeta" class="h-full bg-blue-600 rounded-full" style="width:0%"></div></div>
+          <div class="grid grid-cols-2 gap-4 border-t border-slate-100 mt-5 pt-4"><div><div class="text-xs muted">Ventas cerradas</div><div id="statVentas" class="text-xl font-bold">0</div></div><div><div class="text-xs muted">Contactos registrados</div><div id="statClientes" class="text-xl font-bold">0</div></div></div>
+        </div>
+      </div>
+      <div class="card p-5"><div class="flex justify-between items-center gap-2 mb-3"><div><h2 class="font-bold">Actividad reciente</h2><p class="text-xs muted">Últimos cambios registrados en el prototipo.</p></div><button class="text-xs font-semibold text-blue-600" onclick="showSection('configuracion')">Ver registro</button></div><div id="recentActivity" class="space-y-2 text-sm"></div></div>
+    </section>
+
+    <section id="finanzas" class="hidden-section space-y-5">
+      <div><p class="text-xs font-semibold uppercase tracking-wider text-blue-600">Control económico</p><h1 class="section-title">Finanzas y movimientos</h1><p class="text-sm muted">Registrá ingresos, gastos y financiación por separado.</p></div>
+      <div class="card p-5">
+        <h2 class="font-bold mb-4">Nuevo movimiento</h2>
+        <form id="movementForm" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+          <label class="text-xs font-semibold text-slate-500">Fecha<input type="date" required id="movFecha" class="field mt-1"></label>
+          <label class="text-xs font-semibold text-slate-500">Concepto<input type="text" placeholder="Ej. Instalación domótica" required id="movConcepto" class="field mt-1"></label>
+          <label class="text-xs font-semibold text-slate-500">Importe (Gs.)<input type="number" min="1" step="1" placeholder="0" required id="movImporte" class="field mt-1"></label>
+          <label class="text-xs font-semibold text-slate-500">Tipo<select id="movTipo" class="field mt-1"><option value="ingreso">Ingreso comercial</option><option value="gasto">Gasto</option><option value="inversion">Inversión</option><option value="aporte">Aporte de socio</option><option value="prestamo">Préstamo recibido</option></select></label>
+          <label class="text-xs font-semibold text-slate-500">Cuenta<select id="movCuenta" class="field mt-1"><option value="caja">Caja</option><option value="banco">Banco</option></select></label>
+          <label class="text-xs font-semibold text-slate-500">Estado<select id="movEstado" class="field mt-1"><option value="pagado">Pagado / Cobrado</option><option value="pendiente">Pendiente</option></select></label>
+          <label class="text-xs font-semibold text-slate-500">Categoría<input id="movCategoria" class="field mt-1" placeholder="Ej. Publicidad, materiales"></label>
+          <button type="submit" class="btn btn-primary self-end">Registrar movimiento</button>
+        </form>
+      </div>
+      <div class="card p-5"><div class="flex flex-wrap justify-between items-center gap-2 mb-3"><h2 class="font-bold">Historial de movimientos</h2><span id="movementCount" class="text-xs muted"></span></div><div class="overflow-x-auto"><table class="table w-full text-left"><thead><tr><th>Fecha</th><th>Concepto</th><th>Tipo</th><th>Cuenta</th><th>Estado</th><th class="text-right">Importe</th></tr></thead><tbody id="movementsTable"></tbody></table></div></div>
+    </section>
+
+    <section id="clientes" class="hidden-section space-y-5">
+      <div><p class="text-xs font-semibold uppercase tracking-wider text-blue-600">Gestión comercial</p><h1 class="section-title">Clientes y oportunidades</h1><p class="text-sm muted">Seguí cada consulta hasta saber si se convirtió en venta.</p></div>
+      <div class="card p-5"><h2 class="font-bold mb-4">Registrar oportunidad</h2>
+        <form id="opportunityForm" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+          <label class="text-xs font-semibold text-slate-500">Cliente<input id="oppCliente" required class="field mt-1" placeholder="Nombre del cliente"></label>
+          <label class="text-xs font-semibold text-slate-500">Valor estimado (Gs.)<input id="oppValor" type="number" min="0" required class="field mt-1" placeholder="0"></label>
+          <label class="text-xs font-semibold text-slate-500">Origen<select id="oppOrigen" class="field mt-1"><option value="Facebook Ads">Facebook Ads</option><option value="Instagram Ads">Instagram Ads</option><option value="WhatsApp directo">WhatsApp directo</option><option value="Recomendación">Recomendación</option><option value="Otro">Otro</option></select></label>
+          <button type="submit" class="btn btn-primary self-end">Nueva oportunidad</button>
+        </form>
+      </div>
+      <div class="card p-5"><div class="flex flex-wrap justify-between items-center gap-2 mb-3"><h2 class="font-bold">Embudo comercial</h2><span class="text-xs muted">Actualizá la etapa desde cada registro.</span></div><div class="overflow-x-auto"><table class="table w-full text-left"><thead><tr><th>Cliente</th><th>Origen</th><th>Etapa</th><th class="text-right">Valor estimado</th><th></th></tr></thead><tbody id="opportunitiesTable"></tbody></table></div></div>
+    </section>
+
+    <section id="proyectos" class="hidden-section space-y-5">
+      <div><p class="text-xs font-semibold uppercase tracking-wider text-blue-600">Operaciones</p><h1 class="section-title">Proyectos y trabajos</h1><p class="text-sm muted">Controlá precio, coste y estado de cada instalación.</p></div>
+      <div class="card p-5"><h2 class="font-bold mb-4">Registrar proyecto</h2><form id="projectForm" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+        <label class="text-xs font-semibold text-slate-500">Cliente<input id="projCliente" required class="field mt-1" placeholder="Nombre"></label>
+        <label class="text-xs font-semibold text-slate-500">Ubicación<input id="projUbi" required class="field mt-1" placeholder="Ciudad / barrio"></label>
+        <label class="text-xs font-semibold text-slate-500">Precio acordado (Gs.)<input id="projPrecio" type="number" min="0" required class="field mt-1" placeholder="0"></label>
+        <label class="text-xs font-semibold text-slate-500">Fecha prevista<input id="projFecha" type="date" required class="field mt-1"></label>
+        <label class="text-xs font-semibold text-slate-500">Coste estimado (Gs.)<input id="projCosto" type="number" min="0" value="0" class="field mt-1"></label>
+        <button type="submit" class="btn btn-primary self-end">Registrar proyecto</button>
+      </form></div>
+      <div class="card p-5"><h2 class="font-bold mb-3">Proyectos registrados</h2><div class="overflow-x-auto"><table class="table w-full text-left"><thead><tr><th>Cliente / obra</th><th>Ubicación</th><th>Precio</th><th>Coste estimado</th><th>Margen estimado</th><th>Estado</th></tr></thead><tbody id="projectsTable"></tbody></table></div></div>
+    </section>
+
+    <section id="objetivos" class="hidden-section space-y-5">
+      <div><p class="text-xs font-semibold uppercase tracking-wider text-blue-600">Dirección y crecimiento</p><h1 class="section-title">Objetivos y planificación</h1><p class="text-sm muted">Definí objetivos medibles sin complicar el sistema.</p></div>
+      <div class="card p-5"><h2 class="font-bold mb-4">Metas del período</h2><form id="goalsForm" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <label class="text-xs font-semibold text-slate-500">Facturación objetivo (Gs.)<input id="goalFactura" type="number" min="0" required class="field mt-1"></label>
+        <label class="text-xs font-semibold text-slate-500">Presupuesto publicitario máximo (Gs.)<input id="goalPauta" type="number" min="0" required class="field mt-1"></label>
+        <label class="text-xs font-semibold text-slate-500">Ganancia objetivo (Gs.)<input id="goalGanancia" type="number" min="0" required class="field mt-1"></label>
+        <button type="submit" class="btn btn-primary sm:col-span-3">Guardar objetivos</button>
+      </form></div>
+      <div class="card p-5"><h2 class="font-bold mb-2">Criterios de seguimiento</h2><div class="grid sm:grid-cols-2 gap-3 text-sm"><div class="bg-slate-50 rounded-xl p-4"><strong>Comercial</strong><p class="text-xs muted mt-1">Contactos, presupuestos enviados, ventas cerradas y origen del cliente.</p></div><div class="bg-slate-50 rounded-xl p-4"><strong>Financiero</strong><p class="text-xs muted mt-1">Ingresos cobrados, gastos pagados, financiación y saldo de caja.</p></div></div></div>
+    </section>
+
+    <section id="configuracion" class="hidden-section space-y-5">
+      <div><p class="text-xs font-semibold uppercase tracking-wider text-blue-600">Administración</p><h1 class="section-title">Configuración y actividad</h1><p class="text-sm muted">Registro básico de quién hizo cada cambio en este navegador.</p></div>
+      <div class="card p-5"><div class="flex flex-wrap justify-between gap-2 items-center mb-3"><h2 class="font-bold">Registro de actividades</h2><button class="btn btn-muted" onclick="exportData()">Exportar respaldo JSON</button></div><div id="activityLog" class="space-y-2 text-xs text-slate-600 font-mono"></div></div>
+      <div class="card p-5"><h2 class="font-bold text-red-700">Datos del prototipo</h2><p class="text-xs muted mt-1 mb-3">Podés borrar los datos de demostración y empezar una prueba limpia. Esta acción no se puede deshacer.</p><button class="btn bg-red-50 text-red-700 hover:bg-red-100" onclick="resetDemo()">Restablecer datos de demostración</button></div>
+    </section>
+    <footer class="text-[11px] text-slate-400 pb-4">Control House Business · Prototipo local · Valores ilustrativos en guaraníes.</footer>
+  </main>
+</div>
+
+<script>
+const STORAGE_KEY = 'control-house-business-mvp-v2';
+const demoState = () => ({
+  movements: [
+    {id:1,fecha:'2026-12-01',concepto:'Publicidad Meta Ads (demo)',importe:400000,tipo:'inversion',cuenta:'banco',estado:'pagado',categoria:'Marketing'},
+    {id:2,fecha:'2026-12-05',concepto:'Seña instalación domótica (demo)',importe:2500000,tipo:'ingreso',cuenta:'caja',estado:'pagado',categoria:'Venta'}
+  ],
+  opportunities:[{id:1,cliente:'Carlos Gómez (demo)',origen:'Facebook Ads',etapa:'venta_cerrada',valor:5000000}],
+  projects:[{id:1,cliente:'Carlos Gómez (demo)',ubicacion:'Barrio Jara',precio:5000000,costo:1800000,fecha:'2026-12-20',estado:'finalizado'}],
+  goals:{factura:15000000,pauta:1000000,ganancia:5000000},
+  logs:[{id:1,user:'Sistema',action:'Prototipo inicializado con datos demostrativos.',timestamp:new Date().toLocaleString('es-PY')}],
+  monthClosed:false
+});
+let state;
+try { state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || demoState(); } catch(e) { state = demoState(); }
+const userEl = document.getElementById('activeUser');
+const today = new Date();
+document.getElementById('todayLabel').textContent = today.toLocaleDateString('es-PY',{day:'numeric',month:'long',year:'numeric'});
+document.getElementById('movFecha').value = today.toISOString().slice(0,10);
+document.getElementById('projFecha').value = today.toISOString().slice(0,10);
+function save(){ localStorage.setItem(STORAGE_KEY,JSON.stringify(state)); }
+function money(n){return new Intl.NumberFormat('es-PY',{style:'currency',currency:'PYG',maximumFractionDigits:0}).format(Number(n)||0);}
+function log(action){state.logs.unshift({id:Date.now(),user:userEl.value,action,timestamp:new Date().toLocaleString('es-PY')});state.logs=state.logs.slice(0,100);}
+function showSection(id){document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden-section'));document.getElementById(id).classList.remove('hidden-section');document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.section===id));updateUI();}
+document.querySelectorAll('.nav-btn').forEach(b=>b.addEventListener('click',()=>showSection(b.dataset.section)));
+function addMovement(e){e.preventDefault();const m={id:Date.now(),fecha:movFecha.value,concepto:movConcepto.value.trim(),importe:Number(movImporte.value),tipo:movTipo.value,cuenta:movCuenta.value,estado:movEstado.value,categoria:movCategoria.value.trim()};if(!m.importe||m.importe<1)return;state.movements.push(m);log('Nuevo movimiento: '+m.concepto);e.target.reset();movFecha.value=today.toISOString().slice(0,10);save();updateUI();}
+function addOpportunity(e){e.preventDefault();const o={id:Date.now(),cliente:oppCliente.value.trim(),valor:Number(oppValor.value),origen:oppOrigen.value,etapa:'nuevo_contacto'};state.opportunities.push(o);log('Nueva oportunidad: '+o.cliente);e.target.reset();save();updateUI();}
+function addProject(e){e.preventDefault();const p={id:Date.now(),cliente:projCliente.value.trim(),ubicacion:projUbi.value.trim(),precio:Number(projPrecio.value),costo:Number(projCosto.value)||0,fecha:projFecha.value,estado:'activo'};state.projects.push(p);log('Nuevo proyecto: '+p.cliente);e.target.reset();projFecha.value=today.toISOString().slice(0,10);save();updateUI();}
+function updateGoals(e){e.preventDefault();state.goals={factura:Number(goalFactura.value),pauta:Number(goalPauta.value),ganancia:Number(goalGanancia.value)};log('Objetivos actualizados.');save();updateUI();alert('Objetivos guardados.');}
+function closeOpportunity(id){const o=state.opportunities.find(x=>x.id===id);if(!o)return;o.etapa='venta_cerrada';if(!state.projects.some(p=>p.opportunityId===id)){state.projects.push({id:Date.now(),opportunityId:id,cliente:o.cliente,ubicacion:'A definir',precio:o.valor,costo:0,fecha:today.toISOString().slice(0,10),estado:'activo'});}log('Venta cerrada: '+o.cliente+' (proyecto creado)');save();updateUI();}
+function changeStage(id,value){const o=state.opportunities.find(x=>x.id===id);if(o){o.etapa=value;log('Etapa actualizada para '+o.cliente);save();updateUI();}}
+function changeProjectStatus(id,value){const p=state.projects.find(x=>x.id===id);if(p){p.estado=value;log('Estado del proyecto actualizado: '+p.cliente);save();updateUI();}}
+function closeCurrentMonth(){if(state.monthClosed){alert('El mes ya figura como cerrado en este prototipo.');return;}if(confirm('¿Registrar el cierre del mes? En esta versión se guarda una marca de cierre, pero no se bloquean movimientos ni se genera un informe contable.')){state.monthClosed=true;log('Se registró el cierre del mes (marca de prototipo).');save();updateUI();alert('Cierre registrado. Para un cierre real habrá que implementar períodos y bloqueo de movimientos.');}}
+function escapeHTML(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function updateUI(){
+  const paid=state.movements.filter(m=>m.estado==='pagado');
+  const ingresos=paid.filter(m=>m.tipo==='ingreso').reduce((a,m)=>a+m.importe,0);
+  const gastos=paid.filter(m=>['gasto','inversion'].includes(m.tipo)).reduce((a,m)=>a+m.importe,0);
+  const financiacion=paid.filter(m=>['aporte','prestamo'].includes(m.tipo)).reduce((a,m)=>a+m.importe,0);
+  const saldo=5000000+ingresos+financiacion-gastos;
+  const pendienteOut=state.movements.filter(m=>m.estado==='pendiente'&&['gasto','inversion'].includes(m.tipo)).reduce((a,m)=>a+m.importe,0);
+  const pendienteIn=state.movements.filter(m=>m.estado==='pendiente'&&m.tipo==='ingreso').reduce((a,m)=>a+m.importe,0);
+  const comprometido=pendienteOut;
+  const libre=saldo-comprometido;
+  const resultado=ingresos-gastos;
+  kpiFacturacion.textContent=money(ingresos);kpiGastos.textContent=money(gastos);kpiGanancia.textContent=money(resultado);kpiGanancia.className='text-2xl font-bold mt-2 '+(resultado>=0?'text-emerald-600':'text-red-600');kpiCaja.textContent=money(saldo);
+  saludLibre.textContent=money(libre);saludComprometido.textContent=money(comprometido);
+  const denom=Math.max(Math.abs(saldo),1);barLibre.style.width=Math.max(0,Math.min(100,libre/denom*100))+'%';barComprometido.style.width=Math.min(100,comprometido/denom*100)+'%';
+  const pct=state.goals.factura>0?ingresos/state.goals.factura*100:0;metaTarget.textContent='Meta: '+money(state.goals.factura);metaProgressPercent.textContent=pct.toFixed(1)+'%';barMeta.style.width=Math.min(100,pct)+'%';
+  statVentas.textContent=state.opportunities.filter(o=>o.etapa==='venta_cerrada').length;statClientes.textContent=state.opportunities.length;
+  goalFactura.value=state.goals.factura;goalPauta.value=state.goals.pauta;goalGanancia.value=state.goals.ganancia;
+  movementsTable.innerHTML=state.movements.slice().sort((a,b)=>b.fecha.localeCompare(a.fecha)).map(m=>`<tr><td>${escapeHTML(m.fecha)}</td><td class="font-medium">${escapeHTML(m.concepto)}${m.categoria?`<div class="text-[11px] text-slate-400">${escapeHTML(m.categoria)}</div>`:''}</td><td>${escapeHTML(m.tipo)}</td><td>${escapeHTML(m.cuenta)}</td><td><span class="pill ${m.estado==='pagado'?'bg-emerald-50 text-emerald-700':'bg-amber-50 text-amber-700'}">${escapeHTML(m.estado)}</span></td><td class="text-right font-semibold">${money(m.importe)}</td></tr>`).join('');
+  movementCount.textContent=state.movements.length+' movimientos';
+  const stages={nuevo_contacto:'Nuevo contacto',interesado:'Interesado',presupuesto_enviado:'Presupuesto enviado',negociacion:'Negociación',venta_cerrada:'Venta cerrada',perdido:'Perdido'};
+  opportunitiesTable.innerHTML=state.opportunities.map(o=>`<tr><td class="font-semibold">${escapeHTML(o.cliente)}</td><td>${escapeHTML(o.origen)}</td><td><select class="field min-w-[150px]" onchange="changeStage(${o.id},this.value)">${Object.entries(stages).map(([v,l])=>`<option value="${v}" ${o.etapa===v?'selected':''}>${l}</option>`).join('')}</select></td><td class="text-right font-semibold">${money(o.valor)}</td><td class="text-right">${o.etapa!=='venta_cerrada'&&o.etapa!=='perdido'?`<button class="text-blue-600 font-bold text-xs whitespace-nowrap" onclick="closeOpportunity(${o.id})">Cerrar venta</button>`:'<span class="text-xs text-slate-400">—</span>'}</td></tr>`).join('');
+  projectsTable.innerHTML=state.projects.map(p=>`<tr><td class="font-semibold">${escapeHTML(p.cliente)}</td><td>${escapeHTML(p.ubicacion)}</td><td>${money(p.precio)}</td><td>${money(p.costo)}</td><td class="font-bold ${p.precio-p.costo>=0?'text-emerald-600':'text-red-600'}">${money(p.precio-p.costo)}</td><td><select class="field min-w-[125px]" onchange="changeProjectStatus(${p.id},this.value)">${[['activo','Activo'],['en_espera','En espera'],['finalizado','Finalizado'],['cancelado','Cancelado']].map(([v,l])=>`<option value="${v}" ${p.estado===v?'selected':''}>${l}</option>`).join('')}</select></td></tr>`).join('');
+  const alerts=[];
+  if(gastos>state.goals.pauta&&state.goals.pauta>0)alerts.push(['Gastos registrados superan el presupuesto de pauta.','amber']);
+  else if(gastos>=state.goals.pauta*.9&&state.goals.pauta>0)alerts.push(['Gastos registrados cerca del presupuesto configurado.','amber']);
+  if(state.opportunities.some(o=>o.etapa==='nuevo_contacto'))alerts.push(['Hay contactos nuevos que necesitan seguimiento.','red']);
+  if(state.projects.some(p=>p.estado==='activo'))alerts.push(['Hay proyectos activos en curso.','blue']);
+  if(pendienteIn>0)alerts.push(['Hay ingresos pendientes de cobro por '+money(pendienteIn)+'.','amber']);
+  if(pendienteOut>0)alerts.push(['Hay pagos pendientes por '+money(pendienteOut)+'.','amber']);
+  alertsContainer.innerHTML=alerts.length?alerts.map(([t,c])=>`<div class="rounded-lg p-2 border ${c==='red'?'bg-red-50 border-red-100 text-red-700':c==='amber'?'bg-amber-50 border-amber-100 text-amber-800':'bg-blue-50 border-blue-100 text-blue-700'}">${t}</div>`).join(''):'<p class="text-slate-400">No hay alertas activas.</p>';
+  alertCount.textContent=alerts.length;
+  const activity=state.logs.slice(0,8).map(l=>`<div class="flex gap-2"><span class="text-slate-400 shrink-0">${escapeHTML(l.timestamp)}</span><span><strong>${escapeHTML(l.user)}:</strong> ${escapeHTML(l.action)}</span></div>`).join('');
+  recentActivity.innerHTML=activity||'<p class="text-slate-400">Todavía no hay actividad.</p>';activityLog.innerHTML=state.logs.map(l=>`<div class="border-b border-slate-100 pb-2"><span class="text-slate-400">[${escapeHTML(l.timestamp)}]</span> <strong>${escapeHTML(l.user)}:</strong> ${escapeHTML(l.action)}</div>`).join('');
+  save();
+}
+function exportData(){const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='control-house-respaldo-'+today.toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(a.href);}
+function resetDemo(){if(confirm('¿Borrar los datos actuales y volver a los datos de demostración?')){state=demoState();save();updateUI();showSection('resumen');}}
+movementForm.addEventListener('submit',addMovement);opportunityForm.addEventListener('submit',addOpportunity);projectForm.addEventListener('submit',addProject);goalsForm.addEventListener('submit',updateGoals);
+updateUI();
+</script>
+</body>
+</html>
