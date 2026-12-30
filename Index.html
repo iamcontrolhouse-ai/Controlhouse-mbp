@@ -51,6 +51,7 @@
       <button class="nav-btn text-left rounded-xl px-3 py-3 text-sm font-semibold flex items-center gap-3" data-section="proyectos"><span class="text-xs opacity-60">04</span> Proyectos</button>
       <button class="nav-btn text-left rounded-xl px-3 py-3 text-sm font-semibold flex items-center gap-3" data-section="objetivos"><span class="text-xs opacity-60">05</span> Objetivos</button>
       <button class="nav-btn text-left rounded-xl px-3 py-3 text-sm font-semibold flex items-center gap-3" data-section="agente"><span class="text-xs opacity-60">IA</span> Agente</button>
+      <button class="nav-btn text-left rounded-xl px-3 py-3 text-sm font-semibold flex items-center gap-3" data-section="reportes">Reportes</button>
       <button class="nav-btn text-left rounded-xl px-3 py-3 text-sm font-semibold flex items-center gap-3" data-section="configuracion"><span class="text-xs opacity-60">06</span> Configuración</button>
     </nav>
     <div class="card p-4">
@@ -87,6 +88,9 @@
           <div class="grid grid-cols-2 gap-4 border-t border-slate-100 mt-5 pt-4"><div><div class="text-xs muted">Ventas cerradas</div><div id="statVentas" class="text-xl font-bold">0</div></div><div><div class="text-xs muted">Contactos registrados</div><div id="statClientes" class="text-xl font-bold">0</div></div></div>
         </div>
       </div>
+      <div class="card p-5 space-y-3"><div class="flex justify-between items-center gap-2"><h2 class="font-bold">Chat con el agente</h2><button id="chAvisos" type="button" class="text-xs font-semibold text-blue-600">Activar avisos</button></div>
+        <div id="chLista" class="space-y-2 text-sm" style="max-height:320px;overflow-y:auto"></div>
+        <div class="flex gap-2"><input id="chTexto" class="field" style="flex:1;min-width:0" placeholder="Contale cómo va..."><button id="chEnviar" type="button" class="rounded-lg px-4 py-2 bg-blue-600 text-white">Enviar</button></div></div>
       <div class="card p-5"><div class="flex justify-between items-center gap-2 mb-3"><div><h2 class="font-bold">Actividad reciente</h2><p class="text-xs muted">Últimos cambios registrados en el prototipo.</p></div><button class="text-xs font-semibold text-blue-600" onclick="showSection('configuracion')">Ver registro</button></div><div id="recentActivity" class="space-y-2 text-sm"></div></div>
     </section>
 
@@ -150,6 +154,9 @@
       <div class="card p-5"><h2 class="font-bold mb-2">Criterios de seguimiento</h2><div class="grid sm:grid-cols-2 gap-3 text-sm"><div class="bg-slate-50 rounded-xl p-4"><strong>Comercial</strong><p class="text-xs muted mt-1">Contactos, presupuestos enviados, ventas cerradas y origen del cliente.</p></div><div class="bg-slate-50 rounded-xl p-4"><strong>Financiero</strong><p class="text-xs muted mt-1">Ingresos cobrados, gastos pagados, financiación y saldo de caja.</p></div></div></div>
     </section>
 
+    <section id="reportes" class="hidden-section space-y-5">
+      <div><h1 class="section-title">Reportes del agente</h1><p class="text-sm muted">Revisión automática a las 9:00, 14:00 y 19:00.</p></div>
+      <div id="rpLista" class="space-y-3 text-sm"></div></section>
     <section id="agente" class="hidden-section space-y-5">
       <div><h1 class="section-title">Agente administrador</h1><p class="text-sm muted">Gastos fijos, punto de equilibrio y análisis del negocio.</p></div>
       <div class="card p-4 space-y-2"><h3 class="font-bold">Gastos fijos del mes</h3>
@@ -176,14 +183,11 @@
 <script>
 const STORAGE_KEY = 'control-house-business-mvp-v2';
 const demoState = () => ({
-  movements: [
-    {id:1,fecha:'2026-12-01',concepto:'Publicidad Meta Ads (demo)',importe:400000,tipo:'inversion',cuenta:'banco',estado:'pagado',categoria:'Marketing'},
-    {id:2,fecha:'2026-12-05',concepto:'Seña instalación domótica (demo)',importe:2500000,tipo:'ingreso',cuenta:'caja',estado:'pagado',categoria:'Venta'}
-  ],
-  opportunities:[{id:1,cliente:'Carlos Gómez (demo)',origen:'Facebook Ads',etapa:'venta_cerrada',valor:5000000}],
-  projects:[{id:1,cliente:'Carlos Gómez (demo)',ubicacion:'Barrio Jara',precio:5000000,costo:1800000,fecha:'2026-12-20',estado:'finalizado'}],
+  movements: [],
+  opportunities: [],
+  projects: [],
   goals:{factura:15000000,pauta:1000000,ganancia:5000000},
-  logs:[{id:1,user:'Sistema',action:'Prototipo inicializado con datos demostrativos.',timestamp:new Date().toLocaleString('es-PY')}],
+  logs:[{id:1,user:'Sistema',action:'Panel inicializado.',timestamp:new Date().toLocaleString('es-PY')}],
   monthClosed:false
 });
 let state;
@@ -212,7 +216,7 @@ function updateUI(){
   const ingresos=paid.filter(m=>m.tipo==='ingreso').reduce((a,m)=>a+m.importe,0);
   const gastos=paid.filter(m=>['gasto','inversion'].includes(m.tipo)).reduce((a,m)=>a+m.importe,0);
   const financiacion=paid.filter(m=>['aporte','prestamo'].includes(m.tipo)).reduce((a,m)=>a+m.importe,0);
-  const saldo=5000000+ingresos+financiacion-gastos;
+  const saldo=ingresos+financiacion-gastos;
   const pendienteOut=state.movements.filter(m=>m.estado==='pendiente'&&['gasto','inversion'].includes(m.tipo)).reduce((a,m)=>a+m.importe,0);
   const pendienteIn=state.movements.filter(m=>m.estado==='pendiente'&&m.tipo==='ingreso').reduce((a,m)=>a+m.importe,0);
   const comprometido=pendienteOut;
@@ -333,7 +337,7 @@ updateUI();
       const d=document.createElement('div'); d.style.cssText='display:flex;justify-content:space-between;gap:8px;padding:4px 0';
       const t=document.createElement('span'); t.textContent=f.nombre+': '+money(f.monto);
       const b=document.createElement('button'); b.type='button'; b.textContent='Quitar';
-      b.onclick=()=>{state.fijos=state.fijos.filter(x=>x.id!==f.id);updateUI();};
+      b.onclick=()=>{state.fijos=state.fijos.filter(x=>x.id!==f.id);save();updateUI();};
       d.append(t,b); return d;
     }));
     $('agPauta').value=c.pauta; $('agMargen').value=c.margen;
@@ -347,10 +351,10 @@ updateUI();
     const nombre=$('fjNombre').value.trim(), monto=Number($('fjMonto').value);
     if(!nombre||!(monto>0))return;
     state.fijos=[...(state.fijos||[]),{id:Date.now(),nombre,monto}];
-    $('fjNombre').value='';$('fjMonto').value='';updateUI();
+    $('fjNombre').value='';$('fjMonto').value='';save();updateUI();
   };
-  $('agPauta').onchange=e=>{state.pautaPlan=Math.max(0,Number(e.target.value)||0);updateUI();};
-  $('agMargen').onchange=e=>{const n=Number(e.target.value);state.margen=n>0&&n<=100?n:null;updateUI();};
+  $('agPauta').onchange=e=>{state.pautaPlan=Math.max(0,Number(e.target.value)||0);save();updateUI();};
+  $('agMargen').onchange=e=>{const n=Number(e.target.value);state.margen=n>0&&n<=100?n:null;save();updateUI();};
   $('agAnalizar').onclick=async()=>{
     let clave=null; try{clave=sessionStorage.getItem('ch-clave');}catch(e){}
     clave=clave||document.getElementById('wh-clave')?.value;
@@ -363,6 +367,100 @@ updateUI();
     $('agAnalizar').disabled=false;
   };
   dibujar();
+})();
+</script>
+<script>
+(function(){
+  function botones(idTabla,lista,nombre,borrar){
+    const filas=document.getElementById(idTabla).querySelectorAll('tr');
+    lista().forEach((item,i)=>{
+      const celda=filas[i]&&filas[i].querySelector('td:nth-child('+(idTabla==='movementsTable'?2:1)+')');
+      if(!celda)return;
+      const b=document.createElement('button');
+      b.type='button'; b.textContent='🗑 Borrar';
+      b.style.cssText='display:block;margin-top:4px;color:#dc2626;font-size:12px';
+      b.onclick=()=>{ if(!confirm('¿Borrar "'+nombre(item)+'"?'))return; borrar(item); log('Borrado: '+nombre(item)); updateUI(); };
+      celda.appendChild(b);
+    });
+  }
+  function dibujar(){
+    botones('movementsTable',()=>state.movements.slice().sort((a,b)=>b.fecha.localeCompare(a.fecha)),m=>m.concepto,m=>{state.movements=state.movements.filter(x=>x!==m);});
+    botones('opportunitiesTable',()=>state.opportunities,o=>o.cliente,o=>{state.opportunities=state.opportunities.filter(x=>x!==o);});
+    botones('projectsTable',()=>state.projects,p=>p.cliente,p=>{state.projects=state.projects.filter(x=>x!==p);});
+  }
+  const anterior=updateUI;
+  updateUI=function(){anterior();dibujar();};
+  updateUI();
+})();
+</script>
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+  let ocupado=false;
+  const leerClave=()=>{try{return sessionStorage.getItem('ch-clave');}catch(e){return null;}};
+  const conectado=()=>/Conectado|Guardado/.test(document.body.firstElementChild.textContent);
+  if('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(()=>{});
+  function dibujarChat(){
+    const lista=$('chLista'), chat=state.chat||[];
+    lista.replaceChildren(...(chat.length?chat:[{de:'agente',texto:'Conectá con tu clave y contame cómo va.'}]).map(m=>{
+      const d=document.createElement('div');
+      d.style.cssText='padding:8px 10px;border-radius:10px;white-space:pre-wrap;color:#0f172a;background:'+(m.de==='agente'?'#f1f5f9':'#dbeafe');
+      d.textContent=(m.de==='agente'?'Agente: ':'Vos: ')+m.texto; return d;
+    }));
+    lista.scrollTop=lista.scrollHeight;
+  }
+  const agregar=(de,texto)=>{state.chat=[...(state.chat||[]),{de,texto,t:Date.now()}].slice(-30);save();dibujarChat();};
+  async function avisar(texto){
+    if(!('Notification' in window)||Notification.permission!=='granted') return;
+    try{const reg=await navigator.serviceWorker.ready;await reg.showNotification('Control House',{body:texto.slice(0,180),tag:'ch-agente'});}catch(e){}
+  }
+  async function pedir(pregunta){
+    const clave=leerClave();
+    if(!clave||!conectado()) return null;
+    const r=await fetch('/.netlify/functions/agente',{method:'POST',headers:{'x-clave':clave},body:JSON.stringify({datos:state,calculo:{},pregunta})});
+    return r.ok?(await r.text()):null;
+  }
+  async function enviar(){
+    const texto=$('chTexto').value.trim();
+    if(!texto||ocupado) return;
+    if(!leerClave()||!conectado()){alert('Primero conectá con tu clave, arriba de todo.');return;}
+    ocupado=true;$('chTexto').value='';agregar('vos',texto);$('chEnviar').textContent='...';
+    try{
+      const r=await pedir('Es un chat (historial en negocio.chat). Respondé en máximo 60 palabras, sin resumen general, y si falta algo preguntá una sola cosa. Mensaje: '+texto.slice(0,700));
+      agregar('agente',r||'No pude responder, probá de nuevo.');
+    }catch(e){agregar('agente','No se pudo conectar.');}
+    ocupado=false;$('chEnviar').textContent='Enviar';
+  }
+  async function revisar(){
+    const clave=leerClave();
+    if(ocupado||!clave||!conectado()) return;
+    try{
+      const r=await fetch('/.netlify/functions/agente',{headers:{'x-clave':clave}});
+      if(!r.ok) return;
+      const lista=await r.json();
+      $('rpLista').replaceChildren(...(lista.length?lista:[{texto:'Todavía no hay reportes.'}]).map(x=>{
+        const d=document.createElement('div');d.className='card p-4';d.style.whiteSpace='pre-wrap';
+        d.textContent=(x.created_at?new Date(x.created_at).toLocaleString('es-PY',{timeZone:'America/Asuncion'})+'\n\n':'')+x.texto;return d;
+      }));
+      const nuevo=lista[0];
+      if(nuevo&&nuevo.id>(state.ultimoReporte||0)){state.ultimoReporte=nuevo.id;agregar('agente',nuevo.texto);await avisar(nuevo.texto);}
+    }catch(e){}
+  }
+  document.querySelector('[data-section="reportes"]').addEventListener('click',()=>{showSection('reportes');revisar();});
+  $('chEnviar').onclick=enviar;
+  $('chTexto').onkeydown=e=>{if(e.key==='Enter')enviar();};
+  const boton=$('chAvisos');
+  const rotular=()=>{if('Notification' in window&&Notification.permission==='granted')boton.textContent='Avisos activados';};
+  boton.onclick=async()=>{
+    if(!('Notification' in window)){alert('Este navegador no permite avisos.');return;}
+    if(await Notification.requestPermission()==='granted'){rotular();await avisar('Avisos activados.');}
+    else alert('Los avisos quedaron bloqueados en el navegador.');
+  };
+  const anterior=updateUI;
+  updateUI=function(){anterior();dibujarChat();};
+  rotular();dibujarChat();
+  setTimeout(revisar,10000);
+  setInterval(revisar,5*60*1000);
 })();
 </script>
 </body>
