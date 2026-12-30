@@ -118,7 +118,12 @@
         </form>
       </div>
       <div class="card p-5"><div class="flex flex-wrap justify-between items-center gap-2 mb-3"><h2 class="font-bold">Embudo comercial</h2><span class="text-xs muted">Actualizá la etapa desde cada registro.</span></div><div class="overflow-x-auto"><table class="table w-full text-left"><thead><tr><th>Cliente</th><th>Origen</th><th>Etapa</th><th class="text-right">Valor estimado</th><th></th></tr></thead><tbody id="opportunitiesTable"></tbody></table></div></div>
-    </section>
+    <div style="margin-top:20px;padding:16px;border:1px solid #334155;border-radius:12px">
+<h3 style="font-weight:700;margin-bottom:8px">Mensajes recibidos (webhook)</h3>
+<input id="wh-clave" type="password" placeholder="Clave del panel" style="padding:8px;border-radius:8px;color:#000;border:1px solid #94a3b8">
+<button id="wh-ver" type="button" style="padding:8px 14px;border-radius:8px;background:#0891b2;color:#fff">Ver / actualizar</button>
+<p id="wh-estado" style="margin:8px 0"></p><div id="wh-lista"></div></div>
+</section>
 
     <section id="proyectos" class="hidden-section space-y-5">
       <div><p class="text-xs font-semibold uppercase tracking-wider text-blue-600">Operaciones</p><h1 class="section-title">Proyectos y trabajos</h1><p class="text-sm muted">Controlá precio, coste y estado de cada instalación.</p></div>
@@ -226,6 +231,30 @@ function exportData(){const blob=new Blob([JSON.stringify(state,null,2)],{type:'
 function resetDemo(){if(confirm('¿Borrar los datos actuales y volver a los datos de demostración?')){state=demoState();save();updateUI();showSection('resumen');}}
 movementForm.addEventListener('submit',addMovement);opportunityForm.addEventListener('submit',addOpportunity);projectForm.addEventListener('submit',addProject);goalsForm.addEventListener('submit',updateGoals);
 updateUI();
+</script>
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+  $('wh-ver').onclick=async()=>{
+    $('wh-estado').textContent='Cargando...';
+    try{
+      const r=await fetch('/.netlify/functions/webhook?ver=datos',{headers:{'x-clave':$('wh-clave').value}});
+      if(!r.ok){$('wh-estado').textContent=r.status===401?'Clave incorrecta':'Error '+r.status;return;}
+      const d=await r.json();
+      $('wh-estado').textContent=d.length+' eventos';
+      $('wh-lista').replaceChildren(...d.map(x=>{
+        const c=x.payload?.entry?.[0]?.changes?.[0];
+        const v=c?.value, m=v?.messages?.[0];
+        const texto=m?(v.contacts?.[0]?.profile?.name||m.from)+': '+(m.text?.body||'['+m.type+']')
+          :x.source+' · '+(c?.field||c?.name||'evento de prueba');
+        const p=document.createElement('p');
+        p.style.cssText='padding:8px 0;border-top:1px solid #334155;overflow-wrap:anywhere';
+        p.textContent=new Date(x.received_at).toLocaleString('es-PY')+' — '+texto;
+        return p;
+      }));
+    }catch(e){$('wh-estado').textContent='No se pudo conectar';}
+  };
+})();
 </script>
 </body>
 </html>
