@@ -7,6 +7,13 @@ Incluí: cómo va el mes, leads (origen y etapa), finanzas y proyectos, y las ac
 exports.handler = async (event) => {
   const clave = process.env.DASHBOARD_KEY;
   if (!clave || event.headers["x-clave"] !== clave) return { statusCode: 401, body: "Clave incorrecta" };
+  if (event.httpMethod === "GET") {
+    const k = process.env.SUPABASE_SECRET_KEY;
+    const h = { apikey: k };
+    if (k.startsWith("eyJ")) h.Authorization = "Bearer " + k;
+    const r = await fetch(process.env.SUPABASE_URL + "/rest/v1/agent_reports?select=id,created_at,texto&order=id.desc&limit=20", { headers: h });
+    return { statusCode: r.ok ? 200 : 502, headers: { "Content-Type": "application/json" }, body: await r.text() };
+  }
   if (event.httpMethod !== "POST") return { statusCode: 405, body: "Método no permitido" };
   const api = process.env.ANTHROPIC_API_KEY || process.env.CLAUDE_API_KEY;
   if (!api) return { statusCode: 500, body: "Falta la variable ANTHROPIC_API_KEY en Netlify" };
