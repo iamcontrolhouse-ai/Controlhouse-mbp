@@ -50,6 +50,7 @@
       <button class="nav-btn text-left rounded-xl px-3 py-3 text-sm font-semibold flex items-center gap-3" data-section="clientes"><span class="text-xs opacity-60">03</span> Clientes</button>
       <button class="nav-btn text-left rounded-xl px-3 py-3 text-sm font-semibold flex items-center gap-3" data-section="proyectos"><span class="text-xs opacity-60">04</span> Proyectos</button>
       <button class="nav-btn text-left rounded-xl px-3 py-3 text-sm font-semibold flex items-center gap-3" data-section="objetivos"><span class="text-xs opacity-60">05</span> Objetivos</button>
+      <button class="nav-btn text-left rounded-xl px-3 py-3 text-sm font-semibold flex items-center gap-3" data-section="agente"><span class="text-xs opacity-60">IA</span> Agente</button>
       <button class="nav-btn text-left rounded-xl px-3 py-3 text-sm font-semibold flex items-center gap-3" data-section="configuracion"><span class="text-xs opacity-60">06</span> Configuración</button>
     </nav>
     <div class="card p-4">
@@ -58,7 +59,7 @@
     </div>
     <div class="rounded-xl bg-blue-50 border border-blue-100 p-4">
       <div class="text-xs font-bold text-blue-800 mb-1">MODO PROTOTIPO</div>
-      <p class="text-xs leading-relaxed text-blue-700">Los datos se guardan en este navegador. No hay conexión con Supabase, WhatsApp ni Meta Ads.</p>
+      <p class="text-xs leading-relaxed text-blue-700">Los datos se guardan en la nube al conectar con tu clave. WhatsApp y Meta Ads todavía no están conectados.</p>
     </div>
   </aside>
 
@@ -149,6 +150,20 @@
       <div class="card p-5"><h2 class="font-bold mb-2">Criterios de seguimiento</h2><div class="grid sm:grid-cols-2 gap-3 text-sm"><div class="bg-slate-50 rounded-xl p-4"><strong>Comercial</strong><p class="text-xs muted mt-1">Contactos, presupuestos enviados, ventas cerradas y origen del cliente.</p></div><div class="bg-slate-50 rounded-xl p-4"><strong>Financiero</strong><p class="text-xs muted mt-1">Ingresos cobrados, gastos pagados, financiación y saldo de caja.</p></div></div></div>
     </section>
 
+    <section id="agente" class="hidden-section space-y-5">
+      <div><h1 class="section-title">Agente administrador</h1><p class="text-sm muted">Gastos fijos, punto de equilibrio y análisis del negocio.</p></div>
+      <div class="card p-4 space-y-2"><h3 class="font-bold">Gastos fijos del mes</h3>
+        <div class="flex flex-wrap gap-2"><input id="fjNombre" class="field" placeholder="Ej: API, Claude, internet"><input id="fjMonto" class="field" type="number" min="0" placeholder="Monto en Gs."><button id="fjAgregar" type="button" class="rounded-lg px-4 py-2 bg-blue-600 text-white">Agregar</button></div>
+        <div id="fjLista"></div></div>
+      <div class="card p-4 space-y-2"><h3 class="font-bold">¿Cuánto tengo que vender?</h3>
+        <label class="block text-sm">Publicidad planeada este mes (Gs.) <input id="agPauta" class="field" type="number" min="0"></label>
+        <label class="block text-sm">Margen por venta (%) <input id="agMargen" class="field" type="number" min="1" max="100"></label>
+        <div id="agCalculo" class="space-y-1 text-sm"></div></div>
+      <div class="card p-4 space-y-2"><h3 class="font-bold">Preguntale al agente</h3>
+        <textarea id="agPregunta" class="field w-full" rows="3" placeholder="Ej: si gasto 700.000 en publicidad, ¿qué tengo que lograr?"></textarea>
+        <button id="agAnalizar" type="button" class="rounded-lg px-4 py-2 bg-blue-600 text-white">Analizar</button>
+        <div id="agRespuesta" class="text-sm" style="white-space:pre-wrap"></div></div>
+    </section>
     <section id="configuracion" class="hidden-section space-y-5">
       <div><p class="text-xs font-semibold uppercase tracking-wider text-blue-600">Administración</p><h1 class="section-title">Configuración y actividad</h1><p class="text-sm muted">Registro básico de quién hizo cada cambio en este navegador.</p></div>
       <div class="card p-5"><div class="flex flex-wrap justify-between gap-2 items-center mb-3"><h2 class="font-bold">Registro de actividades</h2><button class="btn btn-muted" onclick="exportData()">Exportar respaldo JSON</button></div><div id="activityLog" class="space-y-2 text-xs text-slate-600 font-mono"></div></div>
@@ -263,14 +278,15 @@ updateUI();
   bar.innerHTML='<input type="password" placeholder="Clave del panel" style="padding:8px;border-radius:8px;color:#000;border:1px solid #94a3b8"><button type="button" style="padding:8px 14px;border-radius:8px;background:#0891b2;color:#fff">Conectar</button><span>Sin conectar: los cambios quedan solo en este navegador</span>';
   document.body.prepend(bar);
   const [input,boton,estado]=bar.children;
-  let clave=null, version=0, cola=Promise.resolve();
+  let clave=null, version=0, cola=Promise.resolve(), ultimo='';
   const api=(opciones={})=>fetch('/.netlify/functions/estado',{...opciones,headers:{'x-clave':clave}});
   const guardarLocal=save;
   async function subir(){
     if(!clave) return;
+    const actual=JSON.stringify(state); if(actual===ultimo) return;
     estado.textContent='Guardando...';
     const r=await api({method:'POST',body:JSON.stringify({data:state,version})});
-    if(r.ok){version=(await r.json()).version;estado.textContent='Guardado en la nube';}
+    if(r.ok){ultimo=actual;version=(await r.json()).version;estado.textContent='Guardado en la nube';}
     else if(r.status===409){clave=null;estado.textContent='Otro dispositivo hizo cambios. Tocá Conectar para traerlos.';}
     else estado.textContent='No se pudo guardar (error '+r.status+')';
   }
@@ -285,7 +301,7 @@ updateUI();
       try{sessionStorage.setItem('ch-clave',c);}catch(e){}
       if(nube.data){
         localStorage.setItem(STORAGE_KEY+'-copia',JSON.stringify(state));
-        state=nube.data; guardarLocal(); updateUI(); estado.textContent='Conectado';
+        state=nube.data; ultimo=JSON.stringify(state); guardarLocal(); updateUI(); estado.textContent='Conectado';
       } else encolar();
       const wh=document.getElementById('wh-clave'); if(wh) wh.value=c;
     }catch(e){clave=null;estado.textContent='No se pudo conectar';}
@@ -293,6 +309,60 @@ updateUI();
   boton.onclick=()=>conectar(input.value);
   let previa=null; try{previa=sessionStorage.getItem('ch-clave');}catch(e){}
   if(previa) conectar(previa);
+})();
+</script>
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+  const mes=()=>new Date().toLocaleDateString('en-CA',{timeZone:'America/Asuncion'}).slice(0,7);
+  function calcular(){
+    const fijos=(state.fijos||[]).reduce((a,f)=>a+f.monto,0);
+    const pauta=Number(state.pautaPlan??state.goals.pauta)||0;
+    const reales=state.projects.filter(p=>p.costo>0&&p.precio>0&&p.estado!=='cancelado'&&!String(p.cliente).includes('(demo)'));
+    const historico=reales.length?Math.round(reales.reduce((a,p)=>a+(p.precio-p.costo),0)/reales.reduce((a,p)=>a+p.precio,0)*100):0;
+    const margen=Number(state.margen)||(historico>0?historico:40);
+    const origenMargen=state.margen?'cargado a mano':historico>0?'según tus proyectos':'supuesto, cambialo por el tuyo';
+    const ventas=g=>Math.ceil((fijos+pauta+g)/(margen/100));
+    const meta=Number(state.goals.ganancia)||0;
+    const cobrado=state.movements.filter(m=>m.estado==='pagado'&&m.tipo==='ingreso'&&m.fecha.startsWith(mes())&&!m.concepto.includes('(demo)')).reduce((a,m)=>a+m.importe,0);
+    return {fijos,pauta,margen,origenMargen,cobradoEsteMes:cobrado,paraEmpatar:ventas(0),paraLaMeta:ventas(meta),paraIrMuyBien:ventas(meta*1.5),metaGanancia:meta};
+  }
+  function dibujar(){
+    const c=calcular();
+    $('fjLista').replaceChildren(...(state.fijos||[]).map(f=>{
+      const d=document.createElement('div'); d.style.cssText='display:flex;justify-content:space-between;gap:8px;padding:4px 0';
+      const t=document.createElement('span'); t.textContent=f.nombre+': '+money(f.monto);
+      const b=document.createElement('button'); b.type='button'; b.textContent='Quitar';
+      b.onclick=()=>{state.fijos=state.fijos.filter(x=>x.id!==f.id);updateUI();};
+      d.append(t,b); return d;
+    }));
+    $('agPauta').value=c.pauta; $('agMargen').value=c.margen;
+    const linea=(t,v)=>{const p=document.createElement('p');p.textContent=t+': '+money(v)+(v>c.cobradoEsteMes?' (faltan '+money(v-c.cobradoEsteMes)+')':' ✓');return p;};
+    const nota=document.createElement('p'); nota.className='muted'; nota.textContent='Ventas del mes. Margen '+c.margen+'% ('+c.origenMargen+'). Gastos fijos '+money(c.fijos)+' + publicidad '+money(c.pauta)+'. Muy bien = meta de ganancia + 50%.';
+    $('agCalculo').replaceChildren(linea('Para empatar',c.paraEmpatar),linea('Para ganar tu meta',c.paraLaMeta),linea('Para que te vaya muy bien',c.paraIrMuyBien),nota);
+  }
+  const anterior=updateUI;
+  updateUI=function(){anterior();dibujar();};
+  $('fjAgregar').onclick=()=>{
+    const nombre=$('fjNombre').value.trim(), monto=Number($('fjMonto').value);
+    if(!nombre||!(monto>0))return;
+    state.fijos=[...(state.fijos||[]),{id:Date.now(),nombre,monto}];
+    $('fjNombre').value='';$('fjMonto').value='';updateUI();
+  };
+  $('agPauta').onchange=e=>{state.pautaPlan=Math.max(0,Number(e.target.value)||0);updateUI();};
+  $('agMargen').onchange=e=>{const n=Number(e.target.value);state.margen=n>0&&n<=100?n:null;updateUI();};
+  $('agAnalizar').onclick=async()=>{
+    let clave=null; try{clave=sessionStorage.getItem('ch-clave');}catch(e){}
+    clave=clave||document.getElementById('wh-clave')?.value;
+    if(!clave){$('agRespuesta').textContent='Primero conectá con tu clave, arriba de todo.';return;}
+    $('agRespuesta').textContent='Analizando...';$('agAnalizar').disabled=true;
+    try{
+      const r=await fetch('/.netlify/functions/agente',{method:'POST',headers:{'x-clave':clave},body:JSON.stringify({datos:state,calculo:calcular(),pregunta:$('agPregunta').value})});
+      $('agRespuesta').textContent=await r.text();
+    }catch(e){$('agRespuesta').textContent='No se pudo conectar.';}
+    $('agAnalizar').disabled=false;
+  };
+  dibujar();
 })();
 </script>
 </body>
