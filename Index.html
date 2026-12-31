@@ -77,7 +77,7 @@
 
 <div id="entornoWA" role="tabpanel" aria-labelledby="tabWA" hidden>
   <p id="waAviso" class="text-sm rounded-xl bg-amber-50 border border-amber-100 text-amber-800 p-3 mb-3" hidden></p>
-  <div style="display:flex;justify-content:flex-end;margin-bottom:10px"><button type="button" id="waChloe" class="btn btn-muted" hidden></button></div>
+  <div style="display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px"><button type="button" id="waGrupo" class="btn btn-muted" hidden>Grupo de avisos</button><select id="waGrupos" class="field" style="width:auto;max-width:100%" aria-label="Grupo que recibe los avisos" hidden></select><button type="button" id="waChloe" class="btn btn-muted" hidden></button></div>
   <div class="card wa" id="waCaja">
     <div class="wa-lista">
       <div class="p-3"><input id="waBuscar" type="search" class="field" placeholder="Buscar nombre o número" aria-label="Buscar conversación"></div>
@@ -587,7 +587,8 @@ updateUI();
   const FALTA={WASENDER_API_KEY:'la llave de Wasender',WASENDER_WEBHOOK_SECRET:'el secreto del webhook de Wasender',WHATSAPP_TOKEN:'la llave de WhatsApp',WHATSAPP_PHONE_ID:'el identificador del número',META_APP_SECRET:'la clave secreta de la app de Meta'};
   function avisoBase(){
     aviso(!yo?'Conectá con tu clave, arriba de todo, para ver las conversaciones.'
-      :yo.falta.length?'Podés ver lo que llega, pero todavía no contestar. Falta cargar en Netlify: '+yo.falta.map(f=>FALTA[f]+' ('+f+')').join(', ')+'.':'');
+      :yo.falta.length?'Podés ver lo que llega, pero todavía no contestar. Falta cargar en Netlify: '+yo.falta.map(f=>FALTA[f]+' ('+f+')').join(', ')+'.'
+      :yo.sesion&&yo.sesion!=='connected'?'Wasender no está conectado al WhatsApp del celular (estado: '+yo.sesion+'). Revisá la sesión en Wasender y después recargá esta página.':'');
   }
 
   function dibujarLista(){
@@ -609,10 +610,25 @@ updateUI();
   let chloeActiva=false;
   function dibujarChloe(v){
     chloeActiva=!!v;
-    $('waChloe').hidden=false; $('waChloe').disabled=yo.rol!=='admin';
+    $('waChloe').hidden=false; $('waGrupo').hidden=yo.rol!=='admin'; $('waChloe').disabled=yo.rol!=='admin';
     $('waChloe').textContent='Chloe: '+(chloeActiva?'prendida':'apagada'); $('waChloe').className='btn '+(chloeActiva?'btn-primary':'btn-muted');
     $('waChloe').setAttribute('aria-pressed',chloeActiva);
   }
+  $('waGrupo').onclick=async()=>{
+    const s=$('waGrupos'); if(!s.hidden){s.hidden=true;return;}
+    $('waGrupo').disabled=true;
+    try{
+      const d=await api({accion:'grupos'});
+      s.replaceChildren(new Option(d.grupos.length?'Sin avisos':'Ese número no está en ningún grupo',''),...d.grupos.map(g=>new Option(g.nombre,g.id)));
+      s.value=d.elegido; s.hidden=false;
+    }catch(e){alert(e.message);}
+    $('waGrupo').disabled=false;
+  };
+  $('waGrupos').onchange=async()=>{
+    const s=$('waGrupos'), nombre=s.selectedOptions[0].textContent; s.disabled=true;
+    try{await api({accion:'grupo',id:s.value});alert(s.value?'Listo. Mandé un mensaje de prueba a '+nombre+'.':'Avisos apagados.');s.hidden=true;}catch(e){alert(e.message);}
+    s.disabled=false;
+  };
   $('waChloe').onclick=()=>{
     if(!confirm(chloeActiva?'¿Apagar a Chloe? Los mensajes van a seguir llegando acá.':'¿Prender a Chloe? Va a contestar sola los primeros mensajes de los clientes.')) return;
     accion({accion:'chloe',activa:!chloeActiva});
@@ -633,7 +649,7 @@ updateUI();
     $('waTexto').disabled=!!nota; $('waEnviar').disabled=!!nota||enviando;
   }
 
-  const ESTADO={sent:'Enviado',delivered:'Entregado',read:'Leído',failed:'No se entregó'};
+  const ESTADO={pending:'Enviando',sent:'Enviado',delivered:'Entregado',read:'Leído',failed:'No se entregó'};
   async function verArchivo(m,caja,boton){
     boton.disabled=true; boton.textContent='Cargando...';
     try{
@@ -653,7 +669,7 @@ updateUI();
     n.style.display='block'; return n;
   }
   function dibujarMensajes(ms,forzar){
-    const f=tel+JSON.stringify(ms.map(m=>[m.id,m.estado])); if(f===firma&&!forzar) return;
+    const f=tel+JSON.stringify(ms.map(m=>[m.id,m.estado,m.error])); if(f===firma&&!forzar) return;
     const caja=$('waMensajes'), abajo=!firma.startsWith(tel)||caja.scrollHeight-caja.scrollTop-caja.clientHeight<80; firma=f;
     caja.replaceChildren(...ms.map(m=>{
       const d=el('div','wa-msj'+(m.direccion==='sale'?' sale':''),m.texto||'');
