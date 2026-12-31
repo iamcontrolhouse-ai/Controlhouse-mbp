@@ -643,19 +643,26 @@ updateUI();
     $('waChloe').textContent='Chloe: '+(chloeActiva?'prendida':'apagada'); $('waChloe').className='btn '+(chloeActiva?'btn-primary':'btn-muted');
     $('waChloe').setAttribute('aria-pressed',chloeActiva);
   }
+  let elegido='';
   $('waGrupo').onclick=async()=>{
     const s=$('waGrupos'); if(!s.hidden){s.hidden=true;return;}
     $('waGrupo').disabled=true;
     try{
       const d=await api({accion:'grupos'});
-      s.replaceChildren(new Option(d.grupos.length?'Sin avisos':'Ese número no está en ningún grupo',''),...d.grupos.map(g=>new Option(g.nombre,g.id)));
+      s.replaceChildren(new Option(d.grupos.length?'Sin avisos':'Todavía no aparece ningún grupo',''),...d.grupos.map(g=>new Option(g.nombre,g.id)),new Option('Pegar enlace del grupo...','enlace'));
+      elegido=d.elegido;
       s.value=d.elegido; s.hidden=false;
     }catch(e){alert(e.message);}
     $('waGrupo').disabled=false;
   };
   $('waGrupos').onchange=async()=>{
-    const s=$('waGrupos'), nombre=s.selectedOptions[0].textContent; s.disabled=true;
-    try{await api({accion:'grupo',id:s.value});alert(s.value?'Listo. Mandé un mensaje de prueba a '+nombre+'.':'Avisos apagados.');s.hidden=true;}catch(e){alert(e.message);}
+    const s=$('waGrupos'); let datos={accion:'grupo',id:s.value}, nombre=s.selectedOptions[0].textContent;
+    if(s.value==='enlace'){
+      const enlace=prompt('Pegá el enlace de invitación del grupo:'); if(!enlace){s.value=elegido;return;}
+      datos={accion:'grupo',enlace}; nombre='ese grupo';
+    }
+    s.disabled=true;
+    try{await api(datos);alert(s.value?'Listo. Mandé un mensaje de prueba a '+nombre+'.':'Avisos apagados.');s.hidden=true;}catch(e){alert(e.message);s.value=elegido;}
     s.disabled=false;
   };
   $('waChloe').onclick=()=>{
