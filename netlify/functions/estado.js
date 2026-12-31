@@ -1,7 +1,10 @@
 // Guarda y lee los datos del panel en Supabase. Requiere DASHBOARD_KEY.
+const { autenticar } = require("./whatsapp.js");
+
 exports.handler = async (event) => {
-  const clave = process.env.DASHBOARD_KEY;
-  if (!clave || event.headers["x-clave"] !== clave) return { statusCode: 401, body: "Clave incorrecta" };
+  const yo = await autenticar(event);
+  if (!yo) return { statusCode: 401, body: "Clave incorrecta" };
+  if (yo.rol === "equipo") return { statusCode: 403, body: "Tu usuario solo tiene acceso a WhatsApp" };
 
   const key = process.env.SUPABASE_SECRET_KEY;
   const headers = { apikey: key, "Content-Type": "application/json", Prefer: "return=representation" };
@@ -13,10 +16,12 @@ exports.handler = async (event) => {
     const r = await fetch(url + "?id=eq.1&select=data,version", { headers });
     if (!r.ok) return responder(r.status, { error: await r.text() });
     const [fila] = await r.json();
+    if (fila && fila.data && yo.rol !== "admin") delete fila.data.chat; // el chat con el agente es de los administradores
     return responder(200, fila || { data: null, version: 0 });
   }
 
   if (event.httpMethod === "POST") {
+    if (yo.rol !== "admin") return responder(403, { error: "Tu usuario puede ver los números, pero no cambiarlos" });
     let data, version;
     try { ({ data, version } = JSON.parse(event.body)); } catch { return responder(400, { error: "JSON inválido" }); }
     if (!data || !Number.isInteger(version)) return responder(400, { error: "Faltan datos" });
