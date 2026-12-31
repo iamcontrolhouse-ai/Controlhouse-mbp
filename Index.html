@@ -109,6 +109,8 @@
 </div>
 
 <div id="entornoMVP" role="tabpanel" aria-labelledby="tabMVP" class="max-w-7xl mx-auto shell p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-[230px_minmax(0,1fr)] gap-6">
+  <div class="card p-5 lg:col-span-2" aria-live="polite"><div class="flex justify-between items-center gap-2 mb-2"><h2 class="font-bold">Qué revisar primero</h2><span id="prCuenta" class="pill bg-slate-100 text-slate-600" hidden></span></div>
+        <div id="prLista" class="text-sm"><p class="muted">Conectá con tu clave para ver las prioridades.</p></div></div>
   <aside class="space-y-4">
     <nav class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-2" aria-label="Navegación principal">
       <button class="nav-btn active text-left rounded-xl px-3 py-3 text-sm font-semibold flex items-center gap-3" data-section="resumen"><span class="text-xs opacity-60">01</span> Resumen</button>
@@ -607,6 +609,33 @@ updateUI();
     $('waGlobo').textContent=total>99?'99+':total; $('waGlobo').hidden=!total;
   }
 
+  // Prioridades de la pantalla principal: primero lo urgente y, dentro de cada grupo, el que espera hace más
+  const hace=t=>{const m=Math.max(1,Math.round((Date.now()-new Date(t))/6e4));return m<60?m+' min':m<1440?Math.round(m/60)+' h':Math.round(m/1440)+' d';};
+  let hayLista=false, firmaPr='';
+  function dibujarPrioridades(){
+    if(!yo||!hayLista) return;
+    const ps=[];
+    lista.filter(c=>!c.cerrada).forEach(c=>{
+      const espera=c.ultimo_entrante_at&&new Date(c.ultimo_entrante_at)>=new Date(c.ultimo_at), t=c.ultimo_entrante_at||c.ultimo_at;
+      const de=c.asignado_a?' · lo atiende '+(c.asignado_a===yo.nombre?'vos':c.asignado_a):' · sin tomar';
+      const [n,motivo]=!c.asignado_a&&c.alertado?[0,'🚨 Urgente: está molesto o listo para comprar']
+        :!c.asignado_a&&c.avisado?[1,'🔔 Chloe ya habló con él, falta que alguien lo tome']
+        :espera&&Date.now()-new Date(t)>12e4?[2,'💬 Espera respuesta hace '+hace(t)+de]:[];
+      if(motivo) ps.push({n,t:+new Date(t),quien:c.nombre||'+'+c.telefono,motivo,ir:()=>{ventana('WA');abrir(c.telefono);}});
+    });
+    state.opportunities.filter(o=>o.etapa==='nuevo_contacto').forEach(o=>ps.push({n:3,t:o.id,quien:o.cliente,motivo:'📋 Contacto nuevo sin seguimiento'+(o.id>1e12?' hace '+hace(o.id):''),ir:()=>showSection('clientes')}));
+    ps.sort((a,b)=>a.n-b.n||a.t-b.t);
+    const f=JSON.stringify(ps.map(p=>[p.quien,p.motivo])); if(f===firmaPr) return; firmaPr=f;
+    $('prCuenta').textContent=ps.length; $('prCuenta').hidden=!ps.length;
+    $('prLista').replaceChildren(...(ps.length?ps.slice(0,6).map(p=>{
+      const b=el('button','w-full flex items-center justify-between gap-3 py-3 border-t border-slate-100 text-left'), d=el('div'); b.type='button'; b.onclick=p.ir; d.style.minWidth=0;
+      const q=el('strong','',p.quien); q.style.cssText='display:block;overflow-wrap:anywhere';
+      d.append(q,el('span','text-xs '+(p.n===0?'text-red-700 font-semibold':'muted'),p.motivo));
+      b.append(d,el('span','text-xs font-semibold text-blue-600 shrink-0','Revisar')); return b;
+    }):[el('p','muted','Todo al día, no hay nada urgente.')]));
+    if(ps.length>6) $('prLista').append(el('p','text-xs muted pt-2','Y '+(ps.length-6)+' más.'));
+  }
+
   let chloeActiva=false;
   function dibujarChloe(v){
     chloeActiva=!!v;
@@ -691,7 +720,7 @@ updateUI();
     if(!document.hidden) try{
       const d=await api(null,'?accion=bandeja'+(pedido?'&tel='+pedido:''));
       if(t!==turno) return;
-      lista=d.lista; dibujarChloe(d.chloe);
+      lista=d.lista; dibujarChloe(d.chloe); hayLista=true; dibujarPrioridades();
       const c=lista.find(x=>x.telefono===pedido);
       if(c&&c.sin_leer){c.sin_leer=0;api({accion:'leer',tel:pedido}).catch(()=>{});}
       dibujarLista();
@@ -766,7 +795,7 @@ updateUI();
   // Marketing ve los datos, pero los controles de edición quedan apagados
   const previo=updateUI;
   updateUI=function(){
-    previo();
+    previo(); dibujarPrioridades();
     if(!document.body.classList.contains('solo-lectura')) return;
     document.querySelectorAll('main table select,main table button,#goalsForm input,#agPauta,#agMargen,#fjLista button').forEach(n=>{n.disabled=true;if(n.tagName==='BUTTON')n.hidden=true;});
   };
