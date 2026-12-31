@@ -1,7 +1,7 @@
 // WhatsApp por Wasender (conexión por QR) y primera atención de Chloe.
 // Variables: WASENDER_API_KEY, WASENDER_WEBHOOK_SECRET, ANTHROPIC_API_KEY, SUPABASE_URL, SUPABASE_SECRET_KEY
 const crypto = require("crypto");
-const { db, despachar, mandar, hash, WASENDER_URL } = require("./whatsapp.js");
+const { db, despachar, mandar, recordarGrupo, hash, WASENDER_URL } = require("./whatsapp.js");
 
 const MAX_RESPUESTAS = 10; // tope por conversación, para que no charle sin fin
 const MEMORIA = 7 * 864e5; // si alguien del equipo habló en los últimos 7 días, Chloe no se mete
@@ -120,6 +120,8 @@ async function saliente(id, tel, c, at) {
 // Devuelve { tel, id } si es un mensaje nuevo de un cliente
 async function guardar(m) {
   const k = m.key || {}, jid = String(k.remoteJid || "");
+  // De los grupos solo se anota cuál es, para poder elegirlo en el panel; los mensajes no se guardan
+  if (jid.endsWith("@g.us")) { await recordarGrupo(jid).catch((e) => console.error("Grupo:", e.message)); return null; }
   if (!k.id || /@(g\.us|newsletter|broadcast)$/.test(jid)) return null;
   const c = leerContenido(m);
   if (!c) return null;
@@ -224,8 +226,10 @@ exports.handler = async (event) => {
   const nuevos = [];
   try {
     const d = aviso.data || {};
-    if (aviso.event === "messages.upsert" || aviso.event === "messages.received") {
+    if (aviso.event === "messages.upsert" || aviso.event === "messages.received" || aviso.event === "messages-group.received") {
       for (const m of [].concat(d.messages || [])) { const n = await guardar(m); if (n) nuevos.push(n); }
+    } else if (aviso.event === "groups.upsert" || aviso.event === "groups.update") {
+      for (const g of [].concat(d)) if (g.subject && /@g\.us$/.test(g.jid || g.id || "")) await recordarGrupo(g.jid || g.id, g.subject);
     } else if (aviso.event === "messages.update") {
       for (const u of [].concat(d)) {
         const estado = { 0: "failed", 2: "sent", 3: "delivered", 4: "read", 5: "read" }[u.update && u.update.status];

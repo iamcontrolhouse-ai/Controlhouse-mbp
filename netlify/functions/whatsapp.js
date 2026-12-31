@@ -141,6 +141,19 @@ async function confirmar(mensajes) {
   }));
 }
 
+// Grupos que conocemos por fuera de la lista de Wasender: { identificador: nombre }
+async function gruposVistos() {
+  const [a] = await db("wa_ajustes?select=valor&clave=eq.grupos_vistos");
+  try { return JSON.parse(a.valor) || {}; } catch { return {}; }
+}
+async function recordarGrupo(id, nombre) {
+  const vistos = await gruposVistos();
+  if (vistos[id] && (!nombre || vistos[id] === nombre)) return;
+  if (!nombre) nombre = await pedirWasender("/groups/" + encodeURIComponent(id) + "/metadata").then((r) => r.data && r.data.subject, (e) => { console.error(e.message); }) || "Grupo sin nombre";
+  const lista = Object.entries({ ...vistos, [id]: nombre }).slice(-30);
+  await cambiar("wa_ajustes?clave=eq.grupos_vistos", { valor: JSON.stringify(Object.fromEntries(lista)) });
+}
+
 async function enviar(yo, tel, textoCrudo) {
   const texto = String(textoCrudo || "").trim();
   if (!texto || texto.length > 4096) return json(400, { error: "El mensaje está vacío o es demasiado largo" });
@@ -201,7 +214,7 @@ async function usuarios(yo, d) {
   return json(200, { nombre, clave });
 }
 
-Object.assign(exports, { autenticar, db, despachar, mandar, hash, WASENDER_URL });
+Object.assign(exports, { autenticar, db, despachar, mandar, recordarGrupo, hash, WASENDER_URL });
 exports.handler = async (event) => {
   try {
     const yo = await autenticar(event);
@@ -244,8 +257,25 @@ exports.handler = async (event) => {
       if (yo.rol !== "admin") return json(403, { error: "Solo un administrador elige el grupo de avisos" });
       if (!process.env.WASENDER_API_KEY) return json(503, { error: "WhatsApp todavía no está conectado" });
       if (d.accion === "grupos") {
-        const [[a], g] = await Promise.all([db("wa_ajustes?select=valor&clave=eq.grupo_avisos"), pedirWasender("/groups")]);
-        return json(200, { elegido: (a && a.valor) || "", grupos: (g.data || []).map((x) => ({ id: x.jid || x.id, nombre: x.name || "Sin nombre" })) });
+        const [[a], g, vistos] = await Promise.all([
+          db("wa_ajustes?select=valor&clave=eq.grupo_avisos"),
+          pedirWasender("/groups").catch((e) => { console.error(e.message); return {}; }),
+          gruposVistos(),
+        ]);
+        const crudos = [].concat(g.data && g.data.items ? g.data.items : g.data || []);
+        if (!crudos.length) console.log("Wasender no listó grupos. Campos:", Object.keys(g).join(","));
+        const todos = { ...vistos };
+        for (const x of crudos) if (x.jid || x.id) todos[x.jid || x.id] = x.name || x.subject || vistos[x.jid || x.id] || "Sin nombre";
+        return json(200, { elegido: (a && a.valor) || "", grupos: Object.entries(todos).map(([id, nombre]) => ({ id, nombre })) });
+      }
+      if (d.enlace) {
+        const codigo = (String(d.enlace).match(/chat\.whatsapp\.com\/(?:invite\/)?([\w-]{10,60})/) || [])[1];
+        if (!codigo) return json(400, { error: "Ese enlace no es de un grupo de WhatsApp" });
+        const info = await pedirWasender("/groups/invite/" + codigo).catch((e) => { console.error(e.message); return {}; });
+        const crudo = String((info.data && (info.data.id || info.data.jid)) || "");
+        if (!crudo) return json(502, { error: "Wasender no encontró el grupo de ese enlace" });
+        d.id = crudo.includes("@") ? crudo : crudo + "@g.us";
+        if (/@g\.us$/.test(d.id)) await recordarGrupo(d.id, info.data.subject);
       }
       const jid = String(d.id || "");
       if (jid && !/^[\d-]{5,60}@g\.us$/.test(jid)) return json(400, { error: "Grupo inválido" });
