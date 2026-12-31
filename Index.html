@@ -77,6 +77,7 @@
 
 <div id="entornoWA" role="tabpanel" aria-labelledby="tabWA" hidden>
   <p id="waAviso" class="text-sm rounded-xl bg-amber-50 border border-amber-100 text-amber-800 p-3 mb-3" hidden></p>
+  <div style="display:flex;justify-content:flex-end;margin-bottom:10px"><button type="button" id="waChloe" class="btn btn-muted" hidden></button></div>
   <div class="card wa" id="waCaja">
     <div class="wa-lista">
       <div class="p-3"><input id="waBuscar" type="search" class="field" placeholder="Buscar nombre o número" aria-label="Buscar conversación"></div>
@@ -583,7 +584,7 @@ updateUI();
   $('tabWA').onclick=()=>ventana('WA'); $('tabMVP').onclick=()=>ventana('MVP');
 
   function aviso(texto){$('waAviso').textContent=texto||'';$('waAviso').hidden=!texto;}
-  const FALTA={WHATSAPP_TOKEN:'la llave de WhatsApp',WHATSAPP_PHONE_ID:'el identificador del número',META_APP_SECRET:'la clave secreta de la app de Meta'};
+  const FALTA={WASENDER_API_KEY:'la llave de Wasender',WASENDER_WEBHOOK_SECRET:'el secreto del webhook de Wasender',WHATSAPP_TOKEN:'la llave de WhatsApp',WHATSAPP_PHONE_ID:'el identificador del número',META_APP_SECRET:'la clave secreta de la app de Meta'};
   function avisoBase(){
     aviso(!yo?'Conectá con tu clave, arriba de todo, para ver las conversaciones.'
       :yo.falta.length?'Podés ver lo que llega, pero todavía no contestar. Falta cargar en Netlify: '+yo.falta.map(f=>FALTA[f]+' ('+f+')').join(', ')+'.':'');
@@ -605,6 +606,18 @@ updateUI();
     $('waGlobo').textContent=total>99?'99+':total; $('waGlobo').hidden=!total;
   }
 
+  let chloeActiva=false;
+  function dibujarChloe(v){
+    chloeActiva=!!v;
+    $('waChloe').hidden=false; $('waChloe').disabled=yo.rol!=='admin';
+    $('waChloe').textContent='Chloe: '+(chloeActiva?'prendida':'apagada'); $('waChloe').className='btn '+(chloeActiva?'btn-primary':'btn-muted');
+    $('waChloe').setAttribute('aria-pressed',chloeActiva);
+  }
+  $('waChloe').onclick=()=>{
+    if(!confirm(chloeActiva?'¿Apagar a Chloe? Los mensajes van a seguir llegando acá.':'¿Prender a Chloe? Va a contestar sola los primeros mensajes de los clientes.')) return;
+    accion({accion:'chloe',activa:!chloeActiva});
+  };
+
   function dibujarCabecera(){
     const c=lista.find(x=>x.telefono===tel); if(!c) return;
     const mia=c.asignado_a===yo.nombre, ajena=c.asignado_a&&!mia;
@@ -612,7 +625,7 @@ updateUI();
     $('waDetalle').textContent='+'+c.telefono+' · '+(c.cerrada?'Cerrada':c.asignado_a?'Atiende '+(mia?'vos':c.asignado_a):'Sin tomar');
     $('waTomar').textContent=mia?'Soltar':'Tomar'; $('waTomar').className='btn '+(mia?'btn-muted':'btn-primary');
     $('waCerrar').hidden=c.cerrada;
-    const vencida=!c.ultimo_entrante_at||Date.now()-new Date(c.ultimo_entrante_at)>864e5;
+    const vencida=yo.ventana!==false&&(!c.ultimo_entrante_at||Date.now()-new Date(c.ultimo_entrante_at)>864e5);
     const nota=yo.falta.length?'Todavía no se puede contestar: falta terminar la conexión de WhatsApp.'
       :ajena?'La está atendiendo '+c.asignado_a+'. Tocá Tomar si querés seguir vos.'
       :vencida?'Pasaron más de 24 horas desde su último mensaje. Para escribirle hace falta una plantilla aprobada por Meta.':'';
@@ -662,7 +675,7 @@ updateUI();
     if(!document.hidden) try{
       const d=await api(null,'?accion=bandeja'+(pedido?'&tel='+pedido:''));
       if(t!==turno) return;
-      lista=d.lista;
+      lista=d.lista; dibujarChloe(d.chloe);
       const c=lista.find(x=>x.telefono===pedido);
       if(c&&c.sin_leer){c.sin_leer=0;api({accion:'leer',tel:pedido}).catch(()=>{});}
       dibujarLista();
