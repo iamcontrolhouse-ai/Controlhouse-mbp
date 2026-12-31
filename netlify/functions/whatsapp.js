@@ -75,19 +75,18 @@ async function verMedia(id) {
   };
 }
 
-// Manda por Wasender. Se guarda antes de enviar, para reconocer después el eco que manda WhatsApp.
-async function despachar(tel, texto, autor) {
-  const [fila] = await db("wa_mensajes", { method: "POST", body: JSON.stringify({ wamid: "ws-" + crypto.randomUUID(), telefono: tel, direccion: "sale", autor, texto, estado: "sent" }) });
+// Pide el envío a Wasender. "para" es +teléfono o el identificador de un grupo.
+async function mandar(para, texto) {
   let error;
   for (let intento = 0; intento < 2; intento++) {
     try {
       const r = await fetch(WASENDER_URL + "/send-message", {
         method: "POST", signal: AbortSignal.timeout(15000),
         headers: { Authorization: "Bearer " + process.env.WASENDER_API_KEY, "Content-Type": "application/json" },
-        body: JSON.stringify({ to: "+" + tel, text: texto }),
+        body: JSON.stringify({ to: para, text: texto }),
       });
       const res = await r.json().catch(() => ({}));
-      if (r.ok && res.success !== false) { error = null; break; }
+      if (r.ok && res.success !== false) return { msgId: res.data && res.data.msgId };
       console.error("Wasender:", r.status, res.message);
       error = "WhatsApp no lo aceptó (código " + r.status + ")";
       // La protección de cuenta permite un mensaje cada 5 segundos
@@ -96,15 +95,50 @@ async function despachar(tel, texto, autor) {
     } catch (e) {
       // Sin respuesta no se sabe si salió: no se reintenta, para no mandarlo dos veces
       console.error("Wasender:", e.message);
-      error = "No hubo respuesta. Fijate en el celular si salió antes de repetirlo";
-      break;
+      return { error: "No hubo respuesta. Fijate en el celular si salió antes de repetirlo" };
     }
   }
+  return { error };
+}
+
+// Mensaje a un cliente. Se guarda antes de enviar, para reconocer después el eco que manda WhatsApp.
+async function despachar(tel, texto, autor) {
+  const [fila] = await db("wa_mensajes", { method: "POST", body: JSON.stringify({ wamid: "ws-" + crypto.randomUUID(), telefono: tel, direccion: "sale", autor, texto, estado: "pending" }) });
+  const { error, msgId } = await mandar("+" + tel, texto);
   if (error) { await cambiar("wa_mensajes?id=eq." + fila.id, { estado: "failed", error }); return { ok: false, error }; }
+  // Aceptado no es entregado: con este número después se consulta si salió de verdad
+  if (msgId) await cambiar("wa_mensajes?id=eq." + fila.id + "&wamid=eq." + fila.wamid, { wamid: "ws-m" + msgId }).catch((e) => console.error(e.message));
   // Lo que contesta Chloe queda como sin leer, para que el equipo lo vea
   await cambiar(conv(tel), { ultimo_texto: texto.slice(0, 120), ultimo_at: new Date().toISOString(), cerrada: false, ...(autor === "Chloe" ? {} : { sin_leer: 0 }) })
     .catch((e) => console.error("Enviado sin actualizar:", e.message));
   return { ok: true };
+}
+
+const pedirWasender = async (ruta) => {
+  const r = await fetch(WASENDER_URL + ruta, { headers: { Authorization: "Bearer " + process.env.WASENDER_API_KEY }, signal: AbortSignal.timeout(5000) });
+  if (!r.ok) throw new Error("Wasender " + ruta.split("/")[1] + " " + r.status);
+  return r.json();
+};
+
+// Pregunta a Wasender por los mensajes que todavía no confirmó
+async function confirmar(mensajes) {
+  const edad = (m) => Date.now() - Date.parse(m.created_at);
+  const dudosos = mensajes.filter((m) => m.direccion === "sale" && m.estado === "pending" && edad(m) > 8000).slice(0, 3);
+  await Promise.all(dudosos.map(async (m) => {
+    let estado, clave;
+    try {
+      if (/^ws-m\d+$/.test(m.wamid)) {
+        const { data } = await pedirWasender("/messages/" + m.wamid.slice(4) + "/info");
+        estado = { 0: "failed", 2: "sent", 3: "delivered", 4: "read", 5: "read" }[data && data.status];
+        clave = data && data.key && data.key.id;
+      }
+    } catch (e) { console.error(e.message); }
+    if (estado) {
+      m.estado = estado; m.error = estado === "failed" ? "WhatsApp no lo entregó" : null;
+      await cambiar("wa_mensajes?id=eq." + m.id, { estado, error: m.error });
+      if (clave) await cambiar("wa_mensajes?id=eq." + m.id, { wamid: clave }).catch((e) => { if (e.status !== 409) throw e; });
+    } else if (edad(m) > 90000) m.error = "Wasender no confirmó que haya salido";
+  }));
 }
 
 async function enviar(yo, tel, textoCrudo) {
@@ -167,7 +201,7 @@ async function usuarios(yo, d) {
   return json(200, { nombre, clave });
 }
 
-Object.assign(exports, { autenticar, db, despachar, hash, WASENDER_URL });
+Object.assign(exports, { autenticar, db, despachar, mandar, hash, WASENDER_URL });
 exports.handler = async (event) => {
   try {
     const yo = await autenticar(event);
@@ -175,18 +209,20 @@ exports.handler = async (event) => {
 
     if (event.httpMethod === "GET") {
       const q = event.queryStringParameters || {};
-      if (q.accion === "yo") return json(200, { ...yo, falta: faltantes(), ventana: !porQR() });
+      if (q.accion === "yo") return json(200, { ...yo, falta: faltantes(), ventana: !porQR(),
+        sesion: porQR() && !faltantes().length ? await pedirWasender("/status").then((s) => s.status || (s.data && s.data.status) || null, (e) => e.message) : null });
       if (q.accion === "media") return /^\d+$/.test(q.id || "") ? await verMedia(q.id) : json(400, { error: "Archivo inválido" });
       if (q.accion === "bandeja") {
         const tel = /^\d{5,20}$/.test(q.tel || "") ? q.tel : null;
         const [lista, mensajes, [ajuste]] = await Promise.all([
           db("wa_conversaciones?select=*&order=ultimo_at.desc&limit=200"),
-          tel ? db("wa_mensajes?select=id,direccion,autor,tipo,texto,media_id,estado,error,created_at&telefono=eq." + tel + "&order=created_at.desc,id.desc&limit=100") : [],
+          tel ? db("wa_mensajes?select=id,wamid,direccion,autor,tipo,texto,media_id,estado,error,created_at&telefono=eq." + tel + "&order=created_at.desc,id.desc&limit=100") : [],
           db("wa_ajustes?select=valor&clave=eq.chloe_activa"),
         ]);
+        if (porQR() && !faltantes().length) await confirmar(mensajes).catch((e) => console.error(e.message));
         return json(200, {
           lista, chloe: !!ajuste && ajuste.valor === "si",
-          mensajes: mensajes.reverse().map((m) => ({ ...m, media_id: !!m.media_id })),
+          mensajes: mensajes.reverse().map(({ wamid, ...m }) => ({ ...m, media_id: !!m.media_id })),
         });
       }
       return json(400, { error: "Acción desconocida" });
@@ -204,6 +240,21 @@ exports.handler = async (event) => {
       return json(200, { ok: true });
     }
 
+    if (d.accion === "grupos" || d.accion === "grupo") {
+      if (yo.rol !== "admin") return json(403, { error: "Solo un administrador elige el grupo de avisos" });
+      if (!process.env.WASENDER_API_KEY) return json(503, { error: "WhatsApp todavía no está conectado" });
+      if (d.accion === "grupos") {
+        const [[a], g] = await Promise.all([db("wa_ajustes?select=valor&clave=eq.grupo_avisos"), pedirWasender("/groups")]);
+        return json(200, { elegido: (a && a.valor) || "", grupos: (g.data || []).map((x) => ({ id: x.jid || x.id, nombre: x.name || "Sin nombre" })) });
+      }
+      const jid = String(d.id || "");
+      if (jid && !/^[\d-]{5,60}@g\.us$/.test(jid)) return json(400, { error: "Grupo inválido" });
+      await cambiar("wa_ajustes?clave=eq.grupo_avisos", { valor: jid, actualizado: new Date().toISOString() });
+      if (!jid) return json(200, { ok: true });
+      const r = await mandar(jid, "✅ Este grupo va a recibir los avisos de clientes de Control House.");
+      return r.error ? json(502, { error: "Quedó elegido, pero no salió el mensaje de prueba. " + r.error }) : json(200, { ok: true });
+    }
+
     const tel = String(d.tel || "");
     if (!/^\d{5,20}$/.test(tel)) return json(400, { error: "Teléfono inválido" });
     if (d.accion === "enviar") return await enviar(yo, tel, d.texto);
@@ -212,8 +263,8 @@ exports.handler = async (event) => {
       const filas = await cambiar(conv(tel, d.forzar === true ? "" : "&asignado_a=is.null"), { asignado_a: yo.nombre, cerrada: false });
       return filas.length ? json(200, { ok: true }) : json(409, { error: "Otra persona ya la tomó" });
     }
-    if (d.accion === "soltar") { await cambiar(conv(tel), { asignado_a: null }); return json(200, { ok: true }); }
-    if (d.accion === "cerrar") { await cambiar(conv(tel), { cerrada: true, sin_leer: 0 }); return json(200, { ok: true }); }
+    if (d.accion === "soltar") { await cambiar(conv(tel), { asignado_a: null, avisado: false, alertado: false, chloe_desde: new Date().toISOString() }); return json(200, { ok: true }); }
+    if (d.accion === "cerrar") { await cambiar(conv(tel), { cerrada: true, sin_leer: 0, avisado: false, alertado: false }); return json(200, { ok: true }); }
     return json(400, { error: "Acción desconocida" });
   } catch (e) {
     console.error(e.message);
