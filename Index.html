@@ -23,26 +23,91 @@
     .hidden-section { display:none; }
     .pill { border-radius:999px; padding:4px 8px; font-size:11px; font-weight:650; display:inline-block; }
     @media(max-width:767px){ .shell { padding:14px!important; } }
+    [hidden] { display:none!important; }
+    .solo-lectura .solo-admin { display:none!important; }
+    .ventanas { display:flex; gap:4px; background:#1e293b; border-radius:10px; padding:3px; }
+    .ventanas button { padding:8px 14px; border-radius:8px; font-size:13px; font-weight:650; color:#cbd5e1; white-space:nowrap; }
+    .ventanas button[aria-selected=true] { background:#2563eb; color:white; }
+    .globo { background:#dc2626; color:white; border-radius:999px; font-size:11px; font-weight:700; padding:1px 7px; margin-left:4px; }
+    #entornoWA { max-width:80rem; margin:0 auto; padding:14px; }
+    .wa { display:grid; grid-template-columns:340px minmax(0,1fr); height:calc(100dvh - 150px); min-height:420px; overflow:hidden; }
+    .wa-lista { border-right:1px solid #e2e8f0; display:flex; flex-direction:column; min-height:0; }
+    .wa-filtros { display:flex; gap:6px; overflow-x:auto; padding:0 12px 10px; }
+    .wa-filtros button { font-size:12px; font-weight:650; padding:7px 11px; border-radius:999px; background:#f1f5f9; color:#475569; white-space:nowrap; }
+    .wa-filtros button[aria-pressed=true] { background:#dbeafe; color:#1d4ed8; }
+    .wa-item { display:block; width:100%; text-align:left; padding:12px 14px; border-top:1px solid #f1f5f9; }
+    .wa-item:hover { background:#f8fafc; } .wa-item[aria-current=true] { background:#eff6ff; }
+    .wa-item > div { display:flex; justify-content:space-between; gap:8px; align-items:baseline; }
+    .wa-item .corta { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+    .wa-chat { display:flex; flex-direction:column; min-height:0; min-width:0; }
+    .wa-mensajes { flex:1; overflow-y:auto; padding:16px; background:#f8fafc; display:flex; flex-direction:column; gap:8px; }
+    .wa-msj { max-width:min(80%,560px); padding:9px 12px; border-radius:14px; font-size:14px; line-height:1.45; white-space:pre-wrap; overflow-wrap:anywhere; background:white; border:1px solid #e2e8f0; align-self:flex-start; }
+    .wa-msj.sale { align-self:flex-end; background:#dbeafe; border-color:#bfdbfe; }
+    .wa-msj small { display:block; font-size:11px; color:#64748b; margin-top:3px; }
+    .wa-msj img, .wa-msj video { max-width:100%; border-radius:10px; margin-top:6px; }
+    .wa-volver { display:none; }
+    @media(max-width:767px){
+      .wa { grid-template-columns:minmax(0,1fr); height:calc(100dvh - 245px); }
+      .wa-lista { border-right:0; }
+      .wa:not(.abierta) .wa-chat, .wa.abierta .wa-lista { display:none; }
+      .wa-volver { display:block; }
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen">
 <header class="bg-slate-950 text-white sticky top-0 z-40 shadow-lg">
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
     <div class="flex items-center gap-3 min-w-0">
       <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center font-black">CH</div>
       <div class="min-w-0"><div class="font-bold tracking-tight text-sm sm:text-base">CONTROL HOUSE</div><div class="text-[10px] text-blue-300 tracking-[.18em] font-semibold">BUSINESS MVP · PROTOTIPO</div></div>
     </div>
-    <div class="flex items-center gap-2">
+    <div class="ventanas" role="tablist" aria-label="Ventanas">
+      <button type="button" role="tab" id="tabMVP" aria-selected="true" aria-controls="entornoMVP">MVP</button>
+      <button type="button" role="tab" id="tabWA" aria-selected="false" aria-controls="entornoWA">WhatsApp<span id="waGlobo" class="globo" hidden></span></button>
+    </div>
+    <div class="flex items-center gap-2" id="controlesMVP">
       <span class="hidden sm:inline text-xs text-slate-400">Vista de usuario</span>
       <select id="activeUser" class="bg-slate-800 text-slate-100 border border-slate-700 rounded-lg px-2 py-2 text-xs">
         <option value="Admin">Admin</option><option value="Basilio">Basilio</option><option value="Marketing">Marketing</option>
       </select>
-      <button class="btn bg-amber-500 hover:bg-amber-600 text-slate-950 hidden sm:block" onclick="closeCurrentMonth()">Cerrar mes</button>
+      <button class="solo-admin btn bg-amber-500 hover:bg-amber-600 text-slate-950 hidden sm:block" onclick="closeCurrentMonth()">Cerrar mes</button>
     </div>
   </div>
 </header>
 
-<div class="max-w-7xl mx-auto shell p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-[230px_minmax(0,1fr)] gap-6">
+<div id="entornoWA" role="tabpanel" aria-labelledby="tabWA" hidden>
+  <p id="waAviso" class="text-sm rounded-xl bg-amber-50 border border-amber-100 text-amber-800 p-3 mb-3" hidden></p>
+  <div class="card wa" id="waCaja">
+    <div class="wa-lista">
+      <div class="p-3"><input id="waBuscar" type="search" class="field" placeholder="Buscar nombre o número" aria-label="Buscar conversación"></div>
+      <div class="wa-filtros" id="waFiltros">
+        <button type="button" data-f="abiertas" aria-pressed="true">Abiertas</button>
+        <button type="button" data-f="libres" aria-pressed="false">Sin tomar</button>
+        <button type="button" data-f="mias" aria-pressed="false">Mías</button>
+        <button type="button" data-f="cerradas" aria-pressed="false">Cerradas</button>
+      </div>
+      <div id="waLista" style="overflow-y:auto;flex:1"></div>
+    </div>
+    <div class="wa-chat">
+      <div id="waVacio" class="muted text-sm" style="margin:auto;padding:24px;text-align:center">Elegí una conversación para verla acá.</div>
+      <div id="waAbierto" hidden style="display:flex;flex-direction:column;flex:1;min-height:0">
+        <div class="flex items-center gap-2 p-3 border-b border-slate-200">
+          <button type="button" id="waVolver" class="btn btn-muted wa-volver" aria-label="Volver a la lista">←</button>
+          <div style="flex:1;min-width:110px"><div id="waNombre" class="font-bold" style="overflow-wrap:anywhere"></div><div id="waDetalle" class="text-xs muted"></div></div>
+          <button type="button" id="waTomar" class="btn btn-primary">Tomar</button>
+          <button type="button" id="waCerrar" class="btn btn-muted">Cerrar</button>
+        </div>
+        <div id="waMensajes" class="wa-mensajes" aria-live="polite"></div>
+        <form id="waForm" class="p-3 border-t border-slate-200">
+          <p id="waNota" class="text-xs text-amber-800 mb-2" hidden></p>
+          <div class="flex gap-2 items-end"><textarea id="waTexto" class="field" rows="2" maxlength="4096" style="flex:1;resize:none" placeholder="Escribí tu respuesta" aria-label="Respuesta"></textarea><button id="waEnviar" class="btn btn-primary">Enviar</button></div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="entornoMVP" role="tabpanel" aria-labelledby="tabMVP" class="max-w-7xl mx-auto shell p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-[230px_minmax(0,1fr)] gap-6">
   <aside class="space-y-4">
     <nav class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-2" aria-label="Navegación principal">
       <button class="nav-btn active text-left rounded-xl px-3 py-3 text-sm font-semibold flex items-center gap-3" data-section="resumen"><span class="text-xs opacity-60">01</span> Resumen</button>
@@ -60,7 +125,7 @@
     </div>
     <div class="rounded-xl bg-blue-50 border border-blue-100 p-4">
       <div class="text-xs font-bold text-blue-800 mb-1">MODO PROTOTIPO</div>
-      <p class="text-xs leading-relaxed text-blue-700">Los datos se guardan en la nube al conectar con tu clave. WhatsApp y Meta Ads todavía no están conectados.</p>
+      <p class="text-xs leading-relaxed text-blue-700">Los datos se guardan en la nube al conectar con tu clave. WhatsApp está en su propia ventana, arriba. Meta Ads todavía no está conectado.</p>
     </div>
   </aside>
 
@@ -88,7 +153,7 @@
           <div class="grid grid-cols-2 gap-4 border-t border-slate-100 mt-5 pt-4"><div><div class="text-xs muted">Ventas cerradas</div><div id="statVentas" class="text-xl font-bold">0</div></div><div><div class="text-xs muted">Contactos registrados</div><div id="statClientes" class="text-xl font-bold">0</div></div></div>
         </div>
       </div>
-      <div class="card p-5 space-y-3"><div class="flex justify-between items-center gap-2"><h2 class="font-bold">Chat con el agente</h2><button id="chAvisos" type="button" class="text-xs font-semibold text-blue-600">Activar avisos</button></div>
+      <div class="solo-admin card p-5 space-y-3"><div class="flex justify-between items-center gap-2"><h2 class="font-bold">Chat con el agente</h2><button id="chAvisos" type="button" class="text-xs font-semibold text-blue-600">Activar avisos</button></div>
         <div id="chLista" class="space-y-2 text-sm" style="max-height:320px;overflow-y:auto"></div>
         <div class="flex gap-2"><input id="chTexto" class="field" style="flex:1;min-width:0" placeholder="Contale cómo va..."><button id="chEnviar" type="button" class="rounded-lg px-4 py-2 bg-blue-600 text-white">Enviar</button></div></div>
       <div class="card p-5"><div class="flex justify-between items-center gap-2 mb-3"><div><h2 class="font-bold">Actividad reciente</h2><p class="text-xs muted">Últimos cambios registrados en el prototipo.</p></div><button class="text-xs font-semibold text-blue-600" onclick="showSection('configuracion')">Ver registro</button></div><div id="recentActivity" class="space-y-2 text-sm"></div></div>
@@ -96,7 +161,7 @@
 
     <section id="finanzas" class="hidden-section space-y-5">
       <div><p class="text-xs font-semibold uppercase tracking-wider text-blue-600">Control económico</p><h1 class="section-title">Finanzas y movimientos</h1><p class="text-sm muted">Registrá ingresos, gastos y financiación por separado.</p></div>
-      <div class="card p-5">
+      <div class="solo-admin card p-5">
         <h2 class="font-bold mb-4">Nuevo movimiento</h2>
         <form id="movementForm" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
           <label class="text-xs font-semibold text-slate-500">Fecha<input type="date" required id="movFecha" class="field mt-1"></label>
@@ -114,7 +179,7 @@
 
     <section id="clientes" class="hidden-section space-y-5">
       <div><p class="text-xs font-semibold uppercase tracking-wider text-blue-600">Gestión comercial</p><h1 class="section-title">Clientes y oportunidades</h1><p class="text-sm muted">Seguí cada consulta hasta saber si se convirtió en venta.</p></div>
-      <div class="card p-5"><h2 class="font-bold mb-4">Registrar oportunidad</h2>
+      <div class="solo-admin card p-5"><h2 class="font-bold mb-4">Registrar oportunidad</h2>
         <form id="opportunityForm" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
           <label class="text-xs font-semibold text-slate-500">Cliente<input id="oppCliente" required class="field mt-1" placeholder="Nombre del cliente"></label>
           <label class="text-xs font-semibold text-slate-500">Valor estimado (Gs.)<input id="oppValor" type="number" min="0" required class="field mt-1" placeholder="0"></label>
@@ -132,7 +197,7 @@
 
     <section id="proyectos" class="hidden-section space-y-5">
       <div><p class="text-xs font-semibold uppercase tracking-wider text-blue-600">Operaciones</p><h1 class="section-title">Proyectos y trabajos</h1><p class="text-sm muted">Controlá precio, coste y estado de cada instalación.</p></div>
-      <div class="card p-5"><h2 class="font-bold mb-4">Registrar proyecto</h2><form id="projectForm" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+      <div class="solo-admin card p-5"><h2 class="font-bold mb-4">Registrar proyecto</h2><form id="projectForm" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
         <label class="text-xs font-semibold text-slate-500">Cliente<input id="projCliente" required class="field mt-1" placeholder="Nombre"></label>
         <label class="text-xs font-semibold text-slate-500">Ubicación<input id="projUbi" required class="field mt-1" placeholder="Ciudad / barrio"></label>
         <label class="text-xs font-semibold text-slate-500">Precio acordado (Gs.)<input id="projPrecio" type="number" min="0" required class="field mt-1" placeholder="0"></label>
@@ -149,7 +214,7 @@
         <label class="text-xs font-semibold text-slate-500">Facturación objetivo (Gs.)<input id="goalFactura" type="number" min="0" required class="field mt-1"></label>
         <label class="text-xs font-semibold text-slate-500">Presupuesto publicitario máximo (Gs.)<input id="goalPauta" type="number" min="0" required class="field mt-1"></label>
         <label class="text-xs font-semibold text-slate-500">Ganancia objetivo (Gs.)<input id="goalGanancia" type="number" min="0" required class="field mt-1"></label>
-        <button type="submit" class="btn btn-primary sm:col-span-3">Guardar objetivos</button>
+        <button type="submit" class="solo-admin btn btn-primary sm:col-span-3">Guardar objetivos</button>
       </form></div>
       <div class="card p-5"><h2 class="font-bold mb-2">Criterios de seguimiento</h2><div class="grid sm:grid-cols-2 gap-3 text-sm"><div class="bg-slate-50 rounded-xl p-4"><strong>Comercial</strong><p class="text-xs muted mt-1">Contactos, presupuestos enviados, ventas cerradas y origen del cliente.</p></div><div class="bg-slate-50 rounded-xl p-4"><strong>Financiero</strong><p class="text-xs muted mt-1">Ingresos cobrados, gastos pagados, financiación y saldo de caja.</p></div></div></div>
     </section>
@@ -160,7 +225,7 @@
     <section id="agente" class="hidden-section space-y-5">
       <div><h1 class="section-title">Agente administrador</h1><p class="text-sm muted">Gastos fijos, punto de equilibrio y análisis del negocio.</p></div>
       <div class="card p-4 space-y-2"><h3 class="font-bold">Gastos fijos del mes</h3>
-        <div class="flex flex-wrap gap-2"><input id="fjNombre" class="field" placeholder="Ej: API, Claude, internet"><input id="fjMonto" class="field" type="number" min="0" placeholder="Monto en Gs."><button id="fjAgregar" type="button" class="rounded-lg px-4 py-2 bg-blue-600 text-white">Agregar</button></div>
+        <div class="solo-admin flex flex-wrap gap-2"><input id="fjNombre" class="field" placeholder="Ej: API, Claude, internet"><input id="fjMonto" class="field" type="number" min="0" placeholder="Monto en Gs."><button id="fjAgregar" type="button" class="rounded-lg px-4 py-2 bg-blue-600 text-white">Agregar</button></div>
         <div id="fjLista"></div></div>
       <div class="card p-4 space-y-2"><h3 class="font-bold">¿Cuánto tengo que vender?</h3>
         <label class="block text-sm">Publicidad planeada este mes (Gs.) <input id="agPauta" class="field" type="number" min="0"></label>
@@ -174,7 +239,14 @@
     <section id="configuracion" class="hidden-section space-y-5">
       <div><p class="text-xs font-semibold uppercase tracking-wider text-blue-600">Administración</p><h1 class="section-title">Configuración y actividad</h1><p class="text-sm muted">Registro básico de quién hizo cada cambio en este navegador.</p></div>
       <div class="card p-5"><div class="flex flex-wrap justify-between gap-2 items-center mb-3"><h2 class="font-bold">Registro de actividades</h2><button class="btn btn-muted" onclick="exportData()">Exportar respaldo JSON</button></div><div id="activityLog" class="space-y-2 text-xs text-slate-600 font-mono"></div></div>
-      <div class="card p-5"><h2 class="font-bold text-red-700">Datos del prototipo</h2><p class="text-xs muted mt-1 mb-3">Podés borrar los datos de demostración y empezar una prueba limpia. Esta acción no se puede deshacer.</p><button class="btn bg-red-50 text-red-700 hover:bg-red-100" onclick="resetDemo()">Restablecer datos de demostración</button></div>
+      <div class="card p-5" id="usCaja" hidden><h2 class="font-bold">Usuarios y niveles</h2>
+        <p class="text-xs muted mt-1 mb-3"><strong>Administrador:</strong> ve y cambia todo, y maneja usuarios. <strong>Marketing:</strong> ve los números sin poder cambiarlos y contesta WhatsApp. <strong>Equipo:</strong> solo WhatsApp.</p>
+        <form id="usForm" class="flex flex-wrap gap-2"><input id="usNombre" required minlength="2" maxlength="40" class="field" style="flex:1 1 160px" placeholder="Nombre" aria-label="Nombre">
+          <select id="usRol" class="field" style="flex:1 1 130px" aria-label="Nivel"><option value="equipo">Equipo</option><option value="marketing">Marketing</option><option value="admin">Administrador</option></select>
+          <button class="btn btn-primary">Crear usuario</button></form>
+        <div id="usClave" class="text-sm rounded-xl bg-blue-50 border border-blue-100 p-3 mt-3" style="overflow-wrap:anywhere" hidden></div>
+        <div id="usLista" class="mt-3 text-sm"></div></div>
+      <div class="solo-admin card p-5"><h2 class="font-bold text-red-700">Datos del prototipo</h2><p class="text-xs muted mt-1 mb-3">Podés borrar los datos de demostración y empezar una prueba limpia. Esta acción no se puede deshacer.</p><button class="btn bg-red-50 text-red-700 hover:bg-red-100" onclick="resetDemo()">Restablecer datos de demostración</button></div>
     </section>
     <footer class="text-[11px] text-slate-400 pb-4">Control House Business · Prototipo local · Valores ilustrativos en guaraníes.</footer>
   </main>
@@ -282,11 +354,11 @@ updateUI();
   bar.innerHTML='<input type="password" placeholder="Clave del panel" style="padding:8px;border-radius:8px;color:#000;border:1px solid #94a3b8"><button type="button" style="padding:8px 14px;border-radius:8px;background:#0891b2;color:#fff">Conectar</button><span>Sin conectar: los cambios quedan solo en este navegador</span>';
   document.body.prepend(bar);
   const [input,boton,estado]=bar.children;
-  let clave=null, version=0, cola=Promise.resolve(), ultimo='';
+  let clave=null, version=0, cola=Promise.resolve(), ultimo='', lectura=false;
   const api=(opciones={})=>fetch('/.netlify/functions/estado',{...opciones,headers:{'x-clave':clave}});
   const guardarLocal=save;
   async function subir(){
-    if(!clave) return;
+    if(!clave||lectura) return;
     const actual=JSON.stringify(state); if(actual===ultimo) return;
     estado.textContent='Guardando...';
     const r=await api({method:'POST',body:JSON.stringify({data:state,version})});
@@ -299,17 +371,38 @@ updateUI();
   async function conectar(c){
     clave=c; estado.textContent='Conectando...';
     try{
+      const quien=await fetch('/.netlify/functions/whatsapp?accion=yo',{headers:{'x-clave':c}});
+      if(quien.status===401){clave=null;estado.textContent='Clave incorrecta';return;}
+      const yo=quien.ok?await quien.json():null;
+      if(yo&&yo.rol==='equipo'){
+        clave=null; try{sessionStorage.setItem('ch-clave',c);}catch(e){}
+        estado.textContent='Conectado como '+yo.nombre;
+        document.dispatchEvent(new CustomEvent('ch-conectado',{detail:{yo,clave:c}})); return;
+      }
       const r=await api();
       if(!r.ok){clave=null;estado.textContent=r.status===401?'Clave incorrecta':'Error '+r.status;return;}
       const nube=await r.json(); version=nube.version;
       try{sessionStorage.setItem('ch-clave',c);}catch(e){}
+      lectura=!!yo&&yo.rol!=='admin'; document.body.classList.toggle('solo-lectura',lectura);
       if(nube.data){
         localStorage.setItem(STORAGE_KEY+'-copia',JSON.stringify(state));
-        state=nube.data; ultimo=JSON.stringify(state); guardarLocal(); updateUI(); estado.textContent='Conectado';
-      } else encolar();
+        state=nube.data; ultimo=JSON.stringify(state); guardarLocal(); updateUI(); estado.textContent='Conectado'+(yo?' como '+yo.nombre:'')+(lectura?' (solo lectura)':'');
+      } else if(lectura) estado.textContent='Conectado como '+yo.nombre+' (solo lectura)'; else encolar();
       const wh=document.getElementById('wh-clave'); if(wh) wh.value=c;
+      if(yo) document.dispatchEvent(new CustomEvent('ch-conectado',{detail:{yo,clave:c}}));
     }catch(e){clave=null;estado.textContent='No se pudo conectar';}
   }
+  // Trae lo que cambiaron los demás, sin pisar algo a medio escribir
+  setInterval(()=>{ cola=cola.then(async()=>{
+    if(!clave||document.hidden||document.activeElement?.closest('#entornoMVP input,#entornoMVP select,#entornoMVP textarea')) return;
+    if(!lectura&&JSON.stringify(state)!==ultimo) return;
+    const r=await api(); if(!r.ok) return;
+    const nube=await r.json(); if(!nube.data||nube.version<=version) return;
+    const visto=state.ultimoReporte||0;
+    state=nube.data; version=nube.version; ultimo=JSON.stringify(state);
+    if(lectura) state.ultimoReporte=Math.max(visto,state.ultimoReporte||0);
+    updateUI();
+  }).catch(()=>{}); },60000);
   boton.onclick=()=>conectar(input.value);
   let previa=null; try{previa=sessionStorage.getItem('ch-clave');}catch(e){}
   if(previa) conectar(previa);
@@ -461,6 +554,205 @@ updateUI();
   rotular();dibujarChat();
   setTimeout(revisar,10000);
   setInterval(revisar,5*60*1000);
+})();
+</script>
+<script>
+// Ventana de WhatsApp y usuarios
+(function(){
+  const $=id=>document.getElementById(id);
+  let yo=null, clave=null, lista=[], tel=null, filtro='abiertas', turno=0, reloj=null, firma='', actividad=Date.now(), enviando=false;
+  const borradores={}, archivos={};
+  const enWA=()=>!$('entornoWA').hidden;
+  const el=(tag,clase,texto)=>{const n=document.createElement(tag);if(clase)n.className=clase;if(texto!=null)n.textContent=texto;return n;};
+  const hora=t=>{const d=new Date(t),hoy=new Date().toDateString()===d.toDateString();return d.toLocaleString('es-PY',hoy?{hour:'2-digit',minute:'2-digit'}:{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});};
+  const url='/.netlify/functions/whatsapp';
+  async function api(datos,consulta){
+    const r=await fetch(url+(consulta||''),datos?{method:'POST',headers:{'x-clave':clave},body:JSON.stringify(datos)}:{headers:{'x-clave':clave}});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok) throw new Error(j.error||'Error '+r.status);
+    return j;
+  }
+  function ventana(cual){
+    if(yo&&yo.rol==='equipo') cual='WA';
+    const wa=cual==='WA';
+    $('entornoWA').hidden=!wa; $('entornoMVP').hidden=wa; $('controlesMVP').hidden=wa;
+    $('tabWA').setAttribute('aria-selected',wa); $('tabMVP').setAttribute('aria-selected',!wa);
+    try{sessionStorage.setItem('ch-ventana',cual);}catch(e){}
+    refrescar();
+  }
+  $('tabWA').onclick=()=>ventana('WA'); $('tabMVP').onclick=()=>ventana('MVP');
+
+  function aviso(texto){$('waAviso').textContent=texto||'';$('waAviso').hidden=!texto;}
+  const FALTA={WHATSAPP_TOKEN:'la llave de WhatsApp',WHATSAPP_PHONE_ID:'el identificador del número',META_APP_SECRET:'la clave secreta de la app de Meta'};
+  function avisoBase(){
+    aviso(!yo?'Conectá con tu clave, arriba de todo, para ver las conversaciones.'
+      :yo.falta.length?'Podés ver lo que llega, pero todavía no contestar. Falta cargar en Netlify: '+yo.falta.map(f=>FALTA[f]+' ('+f+')').join(', ')+'.':'');
+  }
+
+  function dibujarLista(){
+    const b=$('waBuscar').value.trim().toLowerCase(), n=b.replace(/\D/g,'');
+    const visibles=lista.filter(c=>b?((c.nombre||'').toLowerCase().includes(b)||(n&&c.telefono.includes(n)))
+      :filtro==='cerradas'?c.cerrada:!c.cerrada&&(filtro==='abiertas'||(filtro==='libres'?!c.asignado_a:c.asignado_a===yo?.nombre)));
+    $('waLista').replaceChildren(...(visibles.length?visibles.map(c=>{
+      const f=el('button','wa-item'); f.type='button'; f.setAttribute('aria-current',c.telefono===tel);
+      const a=el('div'); a.append(el('strong','corta text-sm',c.nombre||'+'+c.telefono),el('span','text-xs muted',hora(c.ultimo_at)));
+      const z=el('div'); z.append(el('span','corta text-xs muted',c.ultimo_texto||''));
+      if(c.sin_leer) z.append(el('span','globo',c.sin_leer));
+      f.append(a,z,el('span','text-xs '+(c.asignado_a?'text-blue-600':'text-amber-800'),c.asignado_a?'Atiende '+c.asignado_a:'Sin tomar'));
+      f.onclick=()=>abrir(c.telefono); return f;
+    }):[el('p','muted text-sm p-4',b?'Ninguna conversación coincide.':filtro==='abiertas'?'Todavía no llegó ningún mensaje.':'No hay conversaciones acá.')]));
+    const total=lista.reduce((a,c)=>a+(c.cerrada?0:c.sin_leer),0);
+    $('waGlobo').textContent=total>99?'99+':total; $('waGlobo').hidden=!total;
+  }
+
+  function dibujarCabecera(){
+    const c=lista.find(x=>x.telefono===tel); if(!c) return;
+    const mia=c.asignado_a===yo.nombre, ajena=c.asignado_a&&!mia;
+    $('waNombre').textContent=c.nombre||'+'+c.telefono;
+    $('waDetalle').textContent='+'+c.telefono+' · '+(c.cerrada?'Cerrada':c.asignado_a?'Atiende '+(mia?'vos':c.asignado_a):'Sin tomar');
+    $('waTomar').textContent=mia?'Soltar':'Tomar'; $('waTomar').className='btn '+(mia?'btn-muted':'btn-primary');
+    $('waCerrar').hidden=c.cerrada;
+    const vencida=!c.ultimo_entrante_at||Date.now()-new Date(c.ultimo_entrante_at)>864e5;
+    const nota=yo.falta.length?'Todavía no se puede contestar: falta terminar la conexión de WhatsApp.'
+      :ajena?'La está atendiendo '+c.asignado_a+'. Tocá Tomar si querés seguir vos.'
+      :vencida?'Pasaron más de 24 horas desde su último mensaje. Para escribirle hace falta una plantilla aprobada por Meta.':'';
+    $('waNota').textContent=nota; $('waNota').hidden=!nota;
+    $('waTexto').disabled=!!nota; $('waEnviar').disabled=!!nota||enviando;
+  }
+
+  const ESTADO={sent:'Enviado',delivered:'Entregado',read:'Leído',failed:'No se entregó'};
+  async function verArchivo(m,caja,boton){
+    boton.disabled=true; boton.textContent='Cargando...';
+    try{
+      if(!archivos[m.id]){
+        const r=await fetch(url+'?accion=media&id='+m.id,{headers:{'x-clave':clave}});
+        if(!r.ok) throw new Error((await r.json().catch(()=>({}))).error||'No se pudo abrir');
+        archivos[m.id]=URL.createObjectURL(await r.blob());
+      }
+      boton.replaceWith(pieza(m));
+    }catch(e){boton.disabled=false;boton.textContent=e.message+'. Reintentar';}
+  }
+  function pieza(m){
+    const tag={image:'img',sticker:'img',audio:'audio',video:'video'}[m.tipo];
+    const n=el(tag||'a');
+    if(tag){n.src=archivos[m.id]; if(tag==='img')n.alt=m.texto||'Foto'; else n.controls=true;}
+    else{n.href=archivos[m.id];n.download=(m.texto||'archivo').replace(/^Documento: /,'');n.textContent='Descargar';n.className='text-blue-600 font-semibold';}
+    n.style.display='block'; return n;
+  }
+  function dibujarMensajes(ms,forzar){
+    const f=tel+JSON.stringify(ms.map(m=>[m.id,m.estado])); if(f===firma&&!forzar) return;
+    const caja=$('waMensajes'), abajo=!firma.startsWith(tel)||caja.scrollHeight-caja.scrollTop-caja.clientHeight<80; firma=f;
+    caja.replaceChildren(...ms.map(m=>{
+      const d=el('div','wa-msj'+(m.direccion==='sale'?' sale':''),m.texto||'');
+      if(m.media_id){
+        if(archivos[m.id]) d.append(pieza(m));
+        else{const b=el('button','text-blue-600 font-semibold text-sm',m.tipo==='audio'?'Escuchar':'Ver archivo');b.type='button';b.style.cssText='display:block;padding:6px 0';b.onclick=()=>verArchivo(m,d,b);d.append(b);}
+      }
+      const pie=el('small',m.estado==='failed'?'text-red-700':'',[m.autor,hora(m.created_at),ESTADO[m.estado],m.error].filter(Boolean).join(' · '));
+      if(m.estado==='failed') pie.style.color='#b91c1c';
+      d.append(pie); return d;
+    }));
+    if(abajo) caja.scrollTop=caja.scrollHeight;
+  }
+
+  async function refrescar(){
+    clearTimeout(reloj);
+    if(!yo) return;
+    const t=++turno, pedido=enWA()?tel:null;
+    if(!document.hidden) try{
+      const d=await api(null,'?accion=bandeja'+(pedido?'&tel='+pedido:''));
+      if(t!==turno) return;
+      lista=d.lista;
+      const c=lista.find(x=>x.telefono===pedido);
+      if(c&&c.sin_leer){c.sin_leer=0;api({accion:'leer',tel:pedido}).catch(()=>{});}
+      dibujarLista();
+      if(pedido){dibujarCabecera();dibujarMensajes(d.mensajes);}
+      avisoBase();
+    }catch(e){ if(t!==turno) return; aviso('No se pudo actualizar: '+e.message); }
+    // Consulta seguido solo cuando alguien lo está usando
+    reloj=setTimeout(refrescar,!enWA()?60000:Date.now()-actividad<120000?8000:30000);
+  }
+  ['pointerdown','keydown'].forEach(e=>document.addEventListener(e,()=>{actividad=Date.now();},{passive:true}));
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refrescar();});
+
+  function abrir(t){
+    if(tel) borradores[tel]=$('waTexto').value;
+    if(t!==tel){$('waMensajes').replaceChildren(el('p','muted text-sm','Cargando...'));firma='';}
+    tel=t; $('waTexto').value=borradores[t]||'';
+    $('waVacio').hidden=true; $('waAbierto').hidden=false; $('waCaja').classList.add('abierta');
+    dibujarLista(); dibujarCabecera(); refrescar();
+  }
+  $('waVolver').onclick=()=>{borradores[tel]=$('waTexto').value;tel=null;$('waCaja').classList.remove('abierta');$('waAbierto').hidden=true;$('waVacio').hidden=false;dibujarLista();};
+  $('waBuscar').oninput=dibujarLista;
+  $('waFiltros').onclick=e=>{const b=e.target.closest('button');if(!b)return;filtro=b.dataset.f;[...$('waFiltros').children].forEach(x=>x.setAttribute('aria-pressed',x===b));dibujarLista();};
+
+  async function accion(datos){ try{await api(datos);}catch(e){alert(e.message);} refrescar(); }
+  $('waTomar').onclick=()=>{
+    const c=lista.find(x=>x.telefono===tel); if(!c) return;
+    if(c.asignado_a===yo.nombre) return accion({accion:'soltar',tel});
+    if(c.asignado_a&&!confirm('La está atendiendo '+c.asignado_a+'. ¿Seguís vos?')) return;
+    accion({accion:'tomar',tel,forzar:!!c.asignado_a});
+  };
+  $('waCerrar').onclick=()=>accion({accion:'cerrar',tel});
+  $('waForm').onsubmit=async e=>{
+    e.preventDefault();
+    const destino=tel, texto=$('waTexto').value.trim(); if(!texto||enviando) return;
+    enviando=true; $('waEnviar').disabled=true; $('waEnviar').textContent='Enviando...';
+    try{
+      const r=await api({accion:'enviar',tel:destino,texto});
+      borradores[destino]=''; if(tel===destino) $('waTexto').value='';
+      if(r.aviso) alert(r.aviso);
+    }catch(err){alert('No se confirmó el envío: '+err.message);}
+    enviando=false; $('waEnviar').textContent='Enviar'; $('waEnviar').disabled=false; refrescar();
+  };
+
+  // Usuarios (solo Administrador)
+  async function dibujarUsuarios(){
+    try{
+      const us=await api({accion:'usuarios'});
+      $('usLista').replaceChildren(...(us.length?us.map(u=>{
+        const f=el('div','flex flex-wrap items-center justify-between gap-2 py-2 border-t border-slate-100');
+        f.append(el('span','',u.nombre+' · '+({admin:'Administrador',marketing:'Marketing'}[u.rol]||'Equipo')+(u.activo?'':' · sin acceso')));
+        const g=el('div','flex gap-2'), boton=(t,fn)=>{const b=el('button','btn btn-muted',t);b.type='button';b.onclick=fn;g.append(b);};
+        boton(u.activo?'Clave nueva':'Dar acceso',()=>crear(u.nombre,u.rol,u.activo?'La clave anterior de '+u.nombre+' va a dejar de funcionar. ¿Seguimos?':null));
+        if(u.activo) boton('Quitar acceso',async()=>{if(!confirm('¿Quitarle el acceso a '+u.nombre+'?'))return;try{await api({accion:'usuarioBaja',id:u.id});}catch(e){alert(e.message);}dibujarUsuarios();});
+        f.append(g); return f;
+      }):[el('p','muted','Todavía no creaste otros usuarios.')]));
+    }catch(e){$('usLista').textContent='No se pudieron cargar: '+e.message;}
+  }
+  async function crear(nombre,rol,pregunta){
+    if(pregunta&&!confirm(pregunta)) return;
+    try{
+      const r=await api({accion:'usuarioCrear',nombre,rol});
+      $('usClave').replaceChildren(el('strong','','Clave de '+r.nombre+': '),el('code','',r.clave),el('p','text-xs muted mt-1','Pasásela ahora: no se vuelve a mostrar.'));
+      $('usClave').hidden=false; $('usForm').reset();
+    }catch(e){alert(e.message);}
+    dibujarUsuarios();
+  }
+  $('usForm').onsubmit=async e=>{e.preventDefault();
+    const nombre=$('usNombre').value.trim();
+    let existe=false; try{existe=(await api({accion:'usuarios'})).some(u=>u.nombre===nombre);}catch(err){}
+    crear(nombre,$('usRol').value,existe?'Ya existe '+nombre+'. ¿Le cambio el nivel y la clave?':null);};
+
+  // Marketing ve los datos, pero los controles de edición quedan apagados
+  const previo=updateUI;
+  updateUI=function(){
+    previo();
+    if(!document.body.classList.contains('solo-lectura')) return;
+    document.querySelectorAll('main table select,main table button,#goalsForm input,#agPauta,#agMargen,#fjLista button').forEach(n=>{n.disabled=true;if(n.tagName==='BUTTON')n.hidden=true;});
+  };
+  document.addEventListener('ch-conectado',e=>{
+    ({yo,clave}=e.detail);
+    const s=$('activeUser');
+    if(![...s.options].some(o=>o.value===yo.nombre)) s.add(new Option(yo.nombre,yo.nombre));
+    s.value=yo.nombre; s.disabled=true;
+    $('tabMVP').hidden=yo.rol==='equipo';
+    $('usCaja').hidden=yo.rol!=='admin'; if(yo.rol==='admin') dibujarUsuarios();
+    updateUI();
+    let v='MVP'; try{v=sessionStorage.getItem('ch-ventana')||'MVP';}catch(err){}
+    ventana(v);
+  });
+  avisoBase(); dibujarLista();
 })();
 </script>
 </body>
