@@ -126,6 +126,7 @@
           <div id="ciDatos" class="space-y-4" hidden>
             <div><h3 class="font-bold mb-2">¿De dónde vino?</h3><div id="ciOrigen" class="wa-opciones" role="group" aria-label="Origen"></div></div>
             <label class="block text-xs font-semibold text-slate-500">Nombre del cliente<input id="ciNombre" maxlength="60" class="field mt-1"></label>
+            <label id="ciPresuCaja" class="block text-xs font-semibold text-slate-500">Número de presupuesto, si tiene<input id="ciPresu" maxlength="12" autocomplete="off" class="field mt-1" placeholder="Ej. P001"></label>
             <label id="ciValorCaja" class="block text-xs font-semibold text-slate-500"><span id="ciValorTexto"></span><input id="ciValor" type="number" inputmode="numeric" min="0" step="1" class="field mt-1" placeholder="0"></label>
             <label id="ciMotivoCaja" class="block text-xs font-semibold text-slate-500">¿Por qué se perdió?<select id="ciMotivo" class="field mt-1"><option>No respondió más</option><option>Le pareció caro</option><option>Eligió a otro</option><option>Lo deja para más adelante</option><option>Fuera de zona</option><option>No hacemos ese trabajo</option></select></label>
           </div>
@@ -153,7 +154,7 @@
       <button class="nav-btn text-left rounded-xl px-3 py-3 text-sm font-semibold flex items-center gap-3" data-section="fondos">Fondos</button>
       <button class="nav-btn text-left rounded-xl px-3 py-3 text-sm font-semibold flex items-center gap-3" data-section="clientes"><span class="text-xs opacity-60">03</span> Clientes</button>
       <button class="nav-btn text-left rounded-xl px-3 py-3 text-sm font-semibold flex items-center gap-3" data-section="proyectos"><span class="text-xs opacity-60">04</span> Proyectos</button>
-      <button class="nav-btn text-left rounded-xl px-3 py-3 text-sm font-semibold flex items-center gap-3" data-section="agente"><span class="text-xs opacity-60">IA</span> Agente</button>
+      <button class="nav-btn text-left rounded-xl px-3 py-3 text-sm font-semibold solo-admin flex items-center gap-3" data-section="agente" id="navAgente"><span class="text-xs opacity-60">IA</span> Agente</button>
       <button class="nav-btn text-left rounded-xl px-3 py-3 text-sm font-semibold flex items-center gap-3" data-section="publicidad">Publicidad</button>
       <button class="nav-btn text-left rounded-xl px-3 py-3 text-sm font-semibold flex items-center gap-3" data-section="reportes">Reportes</button>
       <button class="nav-btn text-left rounded-xl px-3 py-3 text-sm font-semibold flex items-center gap-3" data-section="configuracion"><span class="text-xs opacity-60">06</span> Configuración</button>
@@ -193,9 +194,6 @@
           <div class="grid grid-cols-2 gap-4 border-t border-slate-100 mt-5 pt-4"><div><div class="text-xs muted">Ventas cerradas</div><div id="statVentas" class="text-xl font-bold">0</div></div><div><div class="text-xs muted">Contactos registrados</div><div id="statClientes" class="text-xl font-bold">0</div></div></div>
         </div>
       </div>
-      <div class="solo-admin card p-5 space-y-3"><div class="flex justify-between items-center gap-2"><h2 class="font-bold">Chat con el agente</h2><button id="chAvisos" type="button" class="text-xs font-semibold text-blue-600">Activar avisos</button></div>
-        <div id="chLista" class="space-y-2 text-sm" style="max-height:320px;overflow-y:auto"></div>
-        <div class="flex gap-2"><input id="chTexto" class="field" style="flex:1;min-width:0" placeholder="Contale cómo va..."><button id="chEnviar" type="button" class="rounded-lg px-4 py-2 bg-blue-600 text-white">Enviar</button></div></div>
       <div class="card p-5"><div class="flex justify-between items-center gap-2 mb-3"><div><h2 class="font-bold">Actividad reciente</h2><p class="text-xs muted">Últimos cambios registrados en el prototipo.</p></div><button class="text-xs font-semibold text-blue-600" onclick="showSection('configuracion')">Ver registro</button></div><div id="recentActivity" class="space-y-2 text-sm"></div></div>
     </section>
 
@@ -207,7 +205,7 @@
           <label class="text-xs font-semibold text-slate-500">Fecha<input type="date" required id="movFecha" class="field mt-1"></label>
           <label class="text-xs font-semibold text-slate-500">Concepto<input type="text" placeholder="Ej. Instalación domótica" required id="movConcepto" class="field mt-1"></label>
           <label class="text-xs font-semibold text-slate-500">Importe (Gs.)<input type="number" min="1" step="1" placeholder="0" required id="movImporte" class="field mt-1"></label>
-          <label class="text-xs font-semibold text-slate-500">Tipo<select id="movTipo" class="field mt-1"><option value="ingreso">Ingreso comercial</option><option value="gasto">Gasto</option><option value="inversion">Inversión</option><option value="aporte">Aporte de socio</option><option value="prestamo">Préstamo recibido</option></select></label>
+          <label class="text-xs font-semibold text-slate-500">Tipo<select id="movTipo" class="field mt-1"><option value="ingreso">Ingreso comercial</option><option value="gasto">Gasto</option><option value="fijo">Gasto fijo (todos los meses)</option><option value="inversion">Inversión</option><option value="aporte">Aporte de socio</option><option value="prestamo">Préstamo recibido</option></select></label>
           <label class="text-xs font-semibold text-slate-500">Cuenta<select id="movCuenta" class="field mt-1"><option value="caja">Caja</option><option value="banco">Banco</option></select></label>
           <label class="text-xs font-semibold text-slate-500">Estado<select id="movEstado" class="field mt-1"><option value="pagado">Pagado / Cobrado</option><option value="pendiente">Pendiente</option></select></label>
           <label class="text-xs font-semibold text-slate-500">Categoría<input id="movCategoria" class="field mt-1" placeholder="Ej. Publicidad, materiales"></label>
@@ -216,6 +214,7 @@
           <button type="submit" class="btn btn-primary self-end">Registrar movimiento</button>
         </form>
       </div>
+      <div class="card p-5"><div class="flex justify-between items-center gap-2"><h2 class="font-bold">Gastos fijos</h2><strong id="fjTotal"></strong></div><p class="text-xs muted mb-2">Se cargan arriba, eligiendo "Gasto fijo" en el tipo. Cada mes aparecen solos como pendientes; cuando se pagan, tocá "Ya se pagó" en el historial.</p><div id="fjLista" class="text-sm"></div></div>
       <div class="card p-5"><div class="flex flex-wrap justify-between items-center gap-2 mb-3"><h2 class="font-bold">Historial de movimientos</h2><span id="movementCount" class="text-xs muted"></span></div><div class="overflow-x-auto"><table class="table w-full text-left"><thead><tr><th>Fecha</th><th>Concepto</th><th>Tipo</th><th>Cuenta</th><th>Estado</th><th class="text-right">Importe</th></tr></thead><tbody id="movementsTable"></tbody></table></div></div>
     </section>
 
@@ -233,16 +232,16 @@
     </section>
 
     <section id="clientes" class="hidden-section space-y-5">
-      <div><p class="text-xs font-semibold uppercase tracking-wider text-blue-600">Gestión comercial</p><h1 class="section-title">Clientes y oportunidades</h1><p class="text-sm muted">Seguí cada consulta hasta saber si se convirtió en venta.</p></div>
-      <div class="solo-admin card p-5"><h2 class="font-bold mb-4">Registrar oportunidad</h2>
-        <form id="opportunityForm" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+      <div><p class="text-xs font-semibold uppercase tracking-wider text-blue-600">Gestión comercial</p><h1 class="section-title">Clientes y oportunidades</h1><p class="text-sm muted">Historial de cada chat que cerrás en WhatsApp: si se vendió, si se perdió o si sigue en curso.</p></div>
+      <details class="solo-admin card p-5"><summary class="font-bold cursor-pointer">Cargar uno que no vino por WhatsApp</summary>
+        <form id="opportunityForm" class="mt-4 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
           <label class="text-xs font-semibold text-slate-500">Cliente<input id="oppCliente" required class="field mt-1" placeholder="Nombre del cliente"></label>
           <label class="text-xs font-semibold text-slate-500">Valor estimado (Gs.)<input id="oppValor" type="number" min="0" required class="field mt-1" placeholder="0"></label>
-          <label class="text-xs font-semibold text-slate-500">Origen<select id="oppOrigen" class="field mt-1"><option value="Facebook Ads">Facebook Ads</option><option value="Instagram Ads">Instagram Ads</option><option value="WhatsApp directo">WhatsApp directo</option><option value="Recomendación">Recomendación</option><option value="Otro">Otro</option></select></label>
-          <button type="submit" class="btn btn-primary self-end">Nueva oportunidad</button>
+          <label class="text-xs font-semibold text-slate-500">Origen<select id="oppOrigen" class="field mt-1"><option value="Facebook Ads">Facebook Ads</option><option value="Instagram Ads">Instagram Ads</option><option value="Página web">Página web</option><option value="WhatsApp directo">WhatsApp directo</option><option value="Recomendación">Recomendación</option><option value="Otro">Otro</option></select></label>
+          <button type="submit" class="btn btn-primary self-end">Agregar</button>
         </form>
-      </div>
-      <div class="card p-5"><div class="flex flex-wrap justify-between items-center gap-2 mb-3"><h2 class="font-bold">Embudo comercial</h2><span class="text-xs muted">Actualizá la etapa desde cada registro.</span></div><div class="overflow-x-auto"><table class="table w-full text-left"><thead><tr><th>Cliente</th><th>Origen</th><th>Etapa</th><th class="text-right">Valor estimado</th><th></th></tr></thead><tbody id="opportunitiesTable"></tbody></table></div></div>
+      </details>
+      <div class="card p-5"><div class="flex flex-wrap justify-between items-center gap-2 mb-3"><h2 class="font-bold">Clientes y resultados</h2><span class="text-xs muted">Lo más nuevo arriba.</span></div><div class="overflow-x-auto"><table class="table w-full text-left"><thead><tr><th>Cliente</th><th>Origen</th><th>Etapa</th><th class="text-right">Valor estimado</th><th></th></tr></thead><tbody id="opportunitiesTable"></tbody></table></div></div>
     <div style="margin-top:20px;padding:16px;border:1px solid #334155;border-radius:12px">
 <h3 style="font-weight:700;margin-bottom:8px">Mensajes recibidos (webhook)</h3>
 <input id="wh-clave" type="password" placeholder="Clave del panel" style="padding:8px;border-radius:8px;color:#000;border:1px solid #94a3b8">
@@ -252,7 +251,10 @@
 
     <section id="proyectos" class="hidden-section space-y-5">
       <div><p class="text-xs font-semibold uppercase tracking-wider text-blue-600">Operaciones</p><h1 class="section-title">Proyectos y trabajos</h1><p class="text-sm muted">Controlá precio, coste y estado de cada instalación.</p></div>
-      <div class="solo-admin card p-5"><h2 class="font-bold mb-4" id="projTitulo">Registrar proyecto</h2><form id="projectForm" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+      <div class="card p-5"><h2 class="font-bold">Buscar presupuesto</h2><p class="text-xs muted mb-3">Los presupuestos se arman en la página web y llegan acá con su número.</p>
+        <form id="prForm" class="flex gap-2"><input id="prNumero" class="field" style="flex:1;min-width:0" maxlength="12" autocomplete="off" placeholder="Ej. P001" aria-label="Número de presupuesto"><button class="btn btn-primary">Buscar</button></form>
+        <div id="prPresu" class="text-sm mt-3" aria-live="polite"></div></div>
+      <div class="solo-admin card p-5" id="projCaja"><h2 class="font-bold mb-4" id="projTitulo">Registrar proyecto</h2><form id="projectForm" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
         <label class="text-xs font-semibold text-slate-500">Cliente<input id="projCliente" required class="field mt-1" placeholder="Nombre"></label>
         <label class="text-xs font-semibold text-slate-500">Ubicación<input id="projUbi" required class="field mt-1" placeholder="Ciudad / barrio"></label>
         <label class="text-xs font-semibold text-slate-500">Precio acordado (Gs.)<input id="projPrecio" type="number" min="0" required class="field mt-1" placeholder="0"></label>
@@ -272,6 +274,8 @@
       <div class="pl-azul" id="plAnio"></div>
       <div class="card p-5 flex justify-between items-center gap-3" id="plReunion"></div>
       <div class="card p-5" id="plMes"></div>
+      <div class="card p-5 space-y-3"><h2 class="font-bold text-lg">¿Cuánto tengo que vender este mes?</h2><div id="agCalculo" class="space-y-1 text-sm"></div>
+        <label class="block text-sm">Margen por venta (%) <input id="agMargen" class="field mt-1" type="number" min="1" max="100"></label></div>
       <div class="card p-5"><h2 class="font-bold text-lg">Facturación mes a mes</h2><p class="text-sm muted mb-4">Raya: la meta. Gris: la meta alta. Color: lo cobrado. Tocá un mes para abrirlo.</p><div id="plGrafico" class="pl-grafico"></div></div>
       <div id="plTrimestres" class="space-y-5"></div>
       <p class="text-xs muted">Facturación es lo cobrado en Finanzas. Ganancia es lo cobrado menos gastos e inversiones pagados. Trabajos sale de Proyectos, por fecha prevista. Consultas sale de Clientes, por día de carga.</p>
@@ -290,18 +294,10 @@
       <div><h1 class="section-title">Reportes del agente</h1><p class="text-sm muted">Revisión automática a las 9:00, 14:00 y 19:00.</p></div>
       <div id="rpLista" class="space-y-3 text-sm"></div></section>
     <section id="agente" class="hidden-section space-y-5">
-      <div><h1 class="section-title">Agente administrador</h1><p class="text-sm muted">Gastos fijos, punto de equilibrio y análisis del negocio.</p></div>
-      <div class="card p-4 space-y-2"><h3 class="font-bold">Gastos fijos del mes</h3>
-        <div class="solo-admin flex flex-wrap gap-2"><input id="fjNombre" class="field" placeholder="Ej: API, Claude, internet"><input id="fjMonto" class="field" type="number" min="0" placeholder="Monto en Gs."><button id="fjAgregar" type="button" class="rounded-lg px-4 py-2 bg-blue-600 text-white">Agregar</button></div>
-        <div id="fjLista"></div></div>
-      <div class="card p-4 space-y-2"><h3 class="font-bold">¿Cuánto tengo que vender?</h3>
-        <label class="block text-sm">Publicidad planeada este mes (Gs.) <input id="agPauta" class="field" type="number" min="0"></label>
-        <label class="block text-sm">Margen por venta (%) <input id="agMargen" class="field" type="number" min="1" max="100"></label>
-        <div id="agCalculo" class="space-y-1 text-sm"></div></div>
-      <div class="card p-4 space-y-2"><h3 class="font-bold">Preguntale al agente</h3>
-        <textarea id="agPregunta" class="field w-full" rows="3" placeholder="Ej: si gasto 700.000 en publicidad, ¿qué tengo que lograr?"></textarea>
-        <button id="agAnalizar" type="button" class="rounded-lg px-4 py-2 bg-blue-600 text-white">Analizar</button>
-        <div id="agRespuesta" class="text-sm" style="white-space:pre-wrap"></div></div>
+      <div><h1 class="section-title">Agente</h1><p class="text-sm muted">Ve los números del panel y te contesta. También te avisa acá a las 9:00, 14:00 y 19:00.</p></div>
+      <div class="solo-admin card p-5 space-y-3"><div class="flex justify-between items-center gap-2"><h2 class="font-bold">Chat con el agente</h2><button id="chAvisos" type="button" class="text-xs font-semibold text-blue-600">Activar avisos</button></div>
+        <div id="chLista" class="space-y-2 text-sm" style="min-height:200px;max-height:60vh;overflow-y:auto"></div>
+        <div class="flex gap-2"><input id="chTexto" class="field" style="flex:1;min-width:0" placeholder="Contale cómo va..."><button id="chEnviar" type="button" class="rounded-lg px-4 py-2 bg-blue-600 text-white">Enviar</button></div></div>
     </section>
     <section id="configuracion" class="hidden-section space-y-5">
       <div><p class="text-xs font-semibold uppercase tracking-wider text-blue-600">Administración</p><h1 class="section-title">Configuración y actividad</h1><p class="text-sm muted">Registro básico de quién hizo cada cambio en este navegador.</p></div>
@@ -329,8 +325,8 @@ const demoState = () => ({
   logs:[{id:1,user:'Sistema',action:'Panel inicializado.',timestamp:new Date().toLocaleString('es-PY')}],
   monthClosed:false
 });
-let state;
-try { state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || demoState(); } catch(e) { state = demoState(); }
+let state, habiaDatos=true;
+try { state = JSON.parse(localStorage.getItem(STORAGE_KEY)); if(!state){ habiaDatos=false; state = demoState(); } } catch(e) { habiaDatos=false; state = demoState(); }
 const userEl = document.getElementById('activeUser');
 const today = new Date();
 document.getElementById('todayLabel').textContent = today.toLocaleDateString('es-PY',{day:'numeric',month:'long',year:'numeric'});
@@ -341,7 +337,7 @@ function money(n){return new Intl.NumberFormat('es-PY',{style:'currency',currenc
 function log(action){state.logs.unshift({id:Date.now(),user:userEl.value,action,timestamp:new Date().toLocaleString('es-PY')});state.logs=state.logs.slice(0,100);}
 function showSection(id){document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden-section'));document.getElementById(id).classList.remove('hidden-section');document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.section===id));updateUI();}
 document.querySelectorAll('.nav-btn').forEach(b=>b.addEventListener('click',()=>showSection(b.dataset.section)));
-function addMovement(e){e.preventDefault();const m={id:Date.now(),fecha:movFecha.value,concepto:movConcepto.value.trim(),importe:Number(movImporte.value),tipo:movTipo.value,cuenta:movCuenta.value,estado:movEstado.value,categoria:movCategoria.value.trim()};if(['gasto','inversion'].includes(m.tipo)&&movFondo.value)m.fondoId=Number(movFondo.value);if(m.tipo==='ingreso'&&movProyecto.value)m.proyectoId=Number(movProyecto.value);if(!m.importe||m.importe<1)return;state.movements.push(m);log('Nuevo movimiento: '+m.concepto);e.target.reset();movFecha.value=today.toISOString().slice(0,10);save();updateUI();}
+function addMovement(e){e.preventDefault();const m={id:Date.now(),fecha:movFecha.value,concepto:movConcepto.value.trim(),importe:Number(movImporte.value),tipo:movTipo.value,cuenta:movCuenta.value,estado:movEstado.value,categoria:movCategoria.value.trim()};if(['gasto','inversion'].includes(m.tipo)&&movFondo.value)m.fondoId=Number(movFondo.value);if(m.tipo==='ingreso'&&movProyecto.value)m.proyectoId=Number(movProyecto.value);if(!m.importe||m.importe<1)return;if(m.tipo==='fijo'){m.tipo='gasto';const f={id:m.id,nombre:m.concepto,monto:m.importe,cuenta:m.cuenta,categoria:m.categoria||'Gastos fijos',mes:m.fecha.slice(0,7)};m.categoria=f.categoria;m.fijoId=f.id;state.fijos=[...(state.fijos||[]),f];}state.movements.push(m);log('Nuevo movimiento: '+m.concepto);e.target.reset();movFecha.value=today.toISOString().slice(0,10);save();updateUI();}
 function addOpportunity(e){e.preventDefault();const o={id:Date.now(),cliente:oppCliente.value.trim(),valor:Number(oppValor.value),origen:oppOrigen.value,etapa:'nuevo_contacto'};state.opportunities.push(o);log('Nueva oportunidad: '+o.cliente);e.target.reset();save();updateUI();}
 function addProject(e){e.preventDefault();const d={cliente:projCliente.value.trim(),ubicacion:projUbi.value.trim(),precio:Number(projPrecio.value),costo:Number(projCosto.value)||0,fecha:projFecha.value,comisionPara:projComision.value.trim()},p=state.projects.find(x=>x.id===proyectoEnEdicion);if(p){Object.assign(p,d);log('Proyecto editado: '+d.cliente);}else{state.projects.push({id:Date.now(),...d,estado:'activo'});log('Nuevo proyecto: '+d.cliente);}salirEdicion();save();updateUI();}
 function closeOpportunity(id){const o=state.opportunities.find(x=>x.id===id);if(!o)return;o.etapa='venta_cerrada';if(!state.projects.some(p=>p.opportunityId===id)){state.projects.push({id:Date.now(),opportunityId:id,cliente:o.cliente,ubicacion:'A definir',precio:o.valor,costo:0,fecha:today.toISOString().slice(0,10),estado:'activo'});}log('Venta cerrada: '+o.cliente+' (proyecto creado)');save();updateUI();const p=state.projects.find(x=>x.opportunityId===id);if(p&&!p.costo)editarProyecto(p.id);}
@@ -364,6 +360,8 @@ function resumenFondos(){
     return {...f,movs,usado,queda,fin,dias,cupo,hastaCupo:sumarMeses(f.desde,tramo),estado,nivel,pct:Math.round(usado/f.total*100)};
   });
 }
+// Un gasto fijo que se llama igual que un fondo ya sale de ese fondo
+const cubreFondo=x=>(state.fondos||[]).find(f=>f.nombre.trim().toLowerCase()===x.nombre.trim().toLowerCase()&&sumarMeses(f.desde,f.meses)>hoyPY());
 // Plan 2027: meta = 20 M limpios por mes desde marzo; la facturación supone que queda cerca del 44% antes de unos 2 M de fijos y publicidad
 function planBase(){
   const M=1e6, fila=(f,g,t,c,pf,pg,i)=>({mes:'2027-'+String(i+1).padStart(2,'0'),facturacion:f*M,ganancia:g*M,trabajos:t,consultas:c,alta_facturacion:pf*M,alta_ganancia:pg*M});
@@ -413,14 +411,16 @@ function marcarPagado(id){
   const m=state.movements.find(x=>x.id===id); if(!m||!confirm('¿'+(m.tipo==='gasto'||m.tipo==='inversion'?'Ya se pagó':'Ya se cobró')+' "'+m.concepto+'" por '+money(m.importe)+'? Queda con fecha de hoy.')) return;
   m.estado='pagado'; m.fecha=hoyPY(); log((m.tipo==='gasto'||m.tipo==='inversion'?'Pagado: ':'Cobrado: ')+m.concepto); save(); updateUI();
 }
+const clientesOrden=()=>state.opportunities.slice().sort((a,b)=>b.id-a.id);
 let proyectoEnEdicion=null;
 function editarProyecto(id){
   const p=state.projects.find(x=>x.id===id); if(!p) return; proyectoEnEdicion=id;
   projCliente.value=p.cliente;projUbi.value=p.ubicacion==='A definir'?'':p.ubicacion;projPrecio.value=p.precio;projFecha.value=p.fecha;projCosto.value=p.costo||'';projComision.value=p.comisionPara||'';
-  projTitulo.textContent='Editar proyecto';projGuardar.textContent='Guardar cambios';projCancelar.hidden=false;
+  projCaja.hidden=false;projTitulo.textContent='Editar proyecto';projGuardar.textContent='Guardar cambios';projCancelar.hidden=false;
   showSection('proyectos');projTitulo.scrollIntoView({block:'center'});
 }
-function salirEdicion(){proyectoEnEdicion=null;projectForm.reset();projFecha.value=hoyPY();projTitulo.textContent='Registrar proyecto';projGuardar.textContent='Registrar proyecto';projCancelar.hidden=true;}
+function salirEdicion(){proyectoEnEdicion=null;projectForm.reset();projFecha.value=hoyPY();projTitulo.textContent='Registrar proyecto';projGuardar.textContent='Registrar proyecto';projCancelar.hidden=true;projCaja.hidden=webManda;}
+let webManda=false; // cuando la web ya manda presupuestos, el formulario queda solo para editar
 function escapeHTML(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function updateUI(){
   const paid=state.movements.filter(m=>m.estado==='pagado');
@@ -442,8 +442,8 @@ function updateUI(){
   movementsTable.innerHTML=state.movements.slice().sort((a,b)=>b.fecha.localeCompare(a.fecha)).map(m=>`<tr><td>${escapeHTML(m.fecha)}</td><td class="font-medium">${escapeHTML(m.concepto)}${m.categoria?`<div class="text-[11px] text-slate-400">${escapeHTML(m.categoria)}</div>`:''}${m.estado==='pendiente'?`<button type="button" class="solo-admin text-xs font-semibold text-blue-600 py-2" onclick="marcarPagado(${m.id})">${['gasto','inversion'].includes(m.tipo)?'Ya se pagó':'Ya se cobró'}</button>`:''}</td><td>${escapeHTML(m.tipo)}</td><td>${escapeHTML(m.cuenta)}</td><td><span class="pill ${m.estado==='pagado'?'bg-emerald-50 text-emerald-700':'bg-amber-50 text-amber-700'}">${escapeHTML(m.estado)}</span></td><td class="text-right font-semibold">${money(m.importe)}</td></tr>`).join('');
   movementCount.textContent=state.movements.length+' movimientos';
   const stages={nuevo_contacto:'Nuevo contacto',interesado:'Interesado',presupuesto_enviado:'Presupuesto enviado',negociacion:'Negociación',venta_cerrada:'Venta cerrada',perdido:'Perdido'};
-  opportunitiesTable.innerHTML=state.opportunities.map(o=>`<tr><td class="font-semibold">${escapeHTML(o.cliente)}</td><td>${escapeHTML(o.origen)}</td><td><select class="field min-w-[150px]" onchange="changeStage(${o.id},this.value)">${Object.entries(stages).map(([v,l])=>`<option value="${v}" ${o.etapa===v?'selected':''}>${l}</option>`).join('')}</select></td><td class="text-right font-semibold">${money(o.valor)}</td><td class="text-right">${o.etapa!=='venta_cerrada'&&o.etapa!=='perdido'?`<button class="text-blue-600 font-bold text-xs whitespace-nowrap" onclick="closeOpportunity(${o.id})">Cerrar venta</button>`:'<span class="text-xs text-slate-400">—</span>'}</td></tr>`).join('');
-  projectsTable.innerHTML=state.projects.map(p=>`<tr><td class="font-semibold">${escapeHTML(p.cliente)}${textoComision(p)}<button type="button" class="solo-admin text-xs font-semibold text-blue-600 py-2" onclick="editarProyecto(${p.id})">Editar</button></td><td>${escapeHTML(p.ubicacion)}</td><td>${money(p.precio)}<div class="text-[11px] text-slate-500">Cobrado ${money(cobradoDe(p))}</div></td><td>${p.costo>0?money(p.costo):'<span class="text-amber-800">Falta cargar</span>'}</td><td class="font-bold ${p.precio-p.costo>=0?'text-emerald-600':'text-red-600'}">${money(p.precio-p.costo)}</td><td><select class="field min-w-[125px]" onchange="changeProjectStatus(${p.id},this.value)">${[['activo','Activo'],['en_espera','En espera'],['finalizado','Finalizado'],['cancelado','Cancelado']].map(([v,l])=>`<option value="${v}" ${p.estado===v?'selected':''}>${l}</option>`).join('')}</select></td></tr>`).join('');
+  opportunitiesTable.innerHTML=clientesOrden().map(o=>`<tr><td class="font-semibold min-w-[170px]">${escapeHTML(o.cliente)}<div class="text-[11px] text-slate-500 font-normal">${escapeHTML([new Date(o.id).toLocaleDateString('es-PY',{timeZone:'America/Asuncion'}),o.telefono?'+'+o.telefono:'',o.presupuesto,o.gestiono?'Cerró '+o.gestiono:'',o.etapa==='perdido'?o.motivo:''].filter(Boolean).join(' · '))}</div></td><td>${escapeHTML(o.origen)}</td><td><select class="field min-w-[150px]" onchange="changeStage(${o.id},this.value)">${Object.entries(stages).map(([v,l])=>`<option value="${v}" ${o.etapa===v?'selected':''}>${l}</option>`).join('')}</select></td><td class="text-right font-semibold">${money(o.valor)}</td><td class="text-right">${o.etapa!=='venta_cerrada'&&o.etapa!=='perdido'?`<button class="text-blue-600 font-bold text-xs whitespace-nowrap" onclick="closeOpportunity(${o.id})">Cerrar venta</button>`:'<span class="text-xs text-slate-400">—</span>'}</td></tr>`).join('');
+  projectsTable.innerHTML=state.projects.map(p=>`<tr><td class="font-semibold">${escapeHTML(p.cliente)}${textoComision(p)}<button type="button" class="solo-admin text-xs font-semibold text-blue-600 py-2" onclick="editarProyecto(${p.id})">Editar</button>${p.presupuesto?`<div class="text-[11px] text-slate-500 font-normal">Presupuesto ${escapeHTML(p.presupuesto)}</div>`:''}</td><td>${escapeHTML(p.ubicacion)}</td><td>${money(p.precio)}<div class="text-[11px] text-slate-500">Cobrado ${money(cobradoDe(p))}</div></td><td>${p.costo>0?money(p.costo):'<span class="text-amber-800">Falta cargar</span>'}</td><td class="font-bold ${p.precio-p.costo>=0?'text-emerald-600':'text-red-600'}">${money(p.precio-p.costo)}</td><td><select class="field min-w-[125px]" onchange="changeProjectStatus(${p.id},this.value)">${[['activo','Activo'],['en_espera','En espera'],['finalizado','Finalizado'],['cancelado','Cancelado']].map(([v,l])=>`<option value="${v}" ${p.estado===v?'selected':''}>${l}</option>`).join('')}</select></td></tr>`).join('');
   const alerts=[];
   resumenFondos().filter(f=>f.nivel).forEach(f=>alerts.push(['Fondo '+escapeHTML(f.nombre)+': '+f.estado.toLowerCase()+'. Quedan '+money(f.queda)+'.',f.nivel===2?'red':'amber']));
   if(state.opportunities.some(o=>o.etapa==='nuevo_contacto'))alerts.push(['Hay contactos nuevos que necesitan seguimiento.','red']);
@@ -498,9 +498,19 @@ updateUI();
   bar.innerHTML='<input type="password" placeholder="Clave del panel" style="padding:8px;border-radius:8px;color:#000;border:1px solid #94a3b8"><button type="button" style="padding:8px 14px;border-radius:8px;background:#0891b2;color:#fff">Conectar</button><span>Sin conectar: los cambios quedan solo en este navegador</span>';
   document.body.prepend(bar);
   const [input,boton,estado]=bar.children;
-  let clave=null, version=0, cola=Promise.resolve(), ultimo='', lectura=false;
+  let clave=null, version=0, cola=Promise.resolve(), ultimo='', lectura=false, reintentar=null, avisado=false;
+  // Lo último que se sabe que está en la nube. Se guarda junto con los datos, así al volver se ve qué falta subir.
+  const BASE=STORAGE_KEY+'-base', LISTAS={movements:'movimiento',fondos:'fondo',fijos:'gasto fijo',opportunities:'consulta',projects:'proyecto'};
+  const leer=k=>{try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}};
+  let visto=JSON.stringify(state);
+  let base=habiaDatos?leer(BASE):null;
+  const barra=(texto,mal)=>{estado.textContent=texto;bar.style.background=mal?'#fee2e2':'';bar.style.color=mal?'#991b1b':'';bar.style.position=mal?'sticky':'';bar.style.top='0';bar.style.zIndex=mal?'60':'';};
+  const falta=()=>{const b=ultimo||(base?JSON.stringify(base):'');return !lectura&&!!b&&JSON.stringify(state)!==b;};
   const api=(opciones={})=>fetch('/.netlify/functions/estado',{...opciones,headers:{'x-clave':clave}});
-  const guardarLocal=save;
+  const guardarLocal=()=>{
+    if(lectura) return; // quien solo mira no pisa lo que un administrador dejó sin subir
+    try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state)); if(ultimo) localStorage.setItem(BASE,ultimo);}catch(e){barra('Este navegador no tiene lugar para guardar. No cierres la página hasta que diga Guardado en la nube.',true);}
+  };
   // Si dos personas guardaron a la vez, junta los cambios de las dos en vez de pedir que reconecten
   function mezclar(base,mia,suya){
     const r={...suya}, igual=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -517,58 +527,85 @@ updateUI();
   async function subir(reintento){
     if(!clave||lectura) return;
     const actual=JSON.stringify(state); if(actual===ultimo) return;
-    estado.textContent='Guardando...';
+    barra('Guardando...');
     const r=await api({method:'POST',body:JSON.stringify({data:state,version})});
-    if(r.ok){ultimo=actual;version=(await r.json()).version;estado.textContent='Guardado en la nube';}
+    if(r.ok){version=(await r.json()).version;ultimo=actual;guardarLocal();barra('Guardado en la nube');}
     else if(r.status===409&&reintento!==2&&ultimo){
       const g=await api(), nube=g.ok?await g.json():null; if(!nube?.data) throw new Error('sin datos');
       state=mezclar(JSON.parse(ultimo),state,nube.data); version=nube.version; ultimo=JSON.stringify(nube.data); guardarLocal();
       await subir(reintento===1?2:1); updateUI();
     }
-    else if(r.status===409){clave=null;estado.textContent='Otro dispositivo hizo cambios. Tocá Conectar para traerlos.';}
-    else estado.textContent='No se pudo guardar (error '+r.status+')';
+    else barra('Todavía no se guardó en la nube (error '+r.status+'). Quedó en este navegador y se reintenta solo.',true);
   }
-  const encolar=()=>{cola=cola.then(()=>subir()).catch(()=>{estado.textContent='Sin conexión: no se guardó en la nube';});};
-  save=function(){revisarComisiones();guardarLocal();encolar();};
+  const encolar=()=>{cola=cola.then(()=>subir()).catch(()=>barra('Sin internet. Quedó en este navegador y se sube solo cuando vuelva.',true));};
+  save=function(){
+    revisarComisiones();guardarLocal();
+    const nuevo=JSON.stringify(state), cambio=nuevo!==visto; visto=nuevo;
+    if(clave) return encolar();
+    if(!cambio||lectura) return; // cambiar de pantalla también llama a guardar
+    barra('Sin conectar: hay datos sin subir a la nube. Poné tu clave y tocá Conectar.',true);
+    if(!avisado){avisado=true;alert('Quedó guardado en este navegador, pero todavía no en la nube.\n\nPoné tu clave arriba y tocá Conectar: se sube solo.');input.focus();}
+  };
+  // Un navegador que viene de la versión anterior no sabe qué se subió: muestra lo que falta en la nube y pregunta
+  function rescatar(nube){
+    const hay=[];
+    for(const k in LISTAS){
+      const ya=new Set((nube[k]||[]).map(x=>x.id));
+      for(const x of [...(state[k]||[]),...((leer(STORAGE_KEY+'-copia')||{})[k]||[])])
+        if(x&&x.id!=null&&!ya.has(x.id)&&!JSON.stringify(x).includes('(demo)')&&!(nube[k]||[]).some(y=>k==='movements'?y.fecha===x.fecha&&y.tipo===x.tipo&&y.importe===x.importe:k==='fondos'&&String(y.nombre).toLowerCase()===String(x.nombre).toLowerCase())){ya.add(x.id);hay.push([k,x]);}
+    }
+    const r=JSON.parse(JSON.stringify(nube));
+    if(hay.length&&confirm('Este navegador tiene datos que no están en la nube:\n\n'+hay.slice(0,12).map(([k,x])=>'• '+LISTAS[k]+': '+(x.concepto||x.nombre||x.cliente||'')+' '+money(x.importe??x.total??x.monto??x.valor??x.precio)).join('\n')+(hay.length>12?'\n...y '+(hay.length-12)+' más':'')+'\n\n¿Los subo? Si alguno ya lo volviste a cargar o lo borraste a propósito, tocá Cancelar.'))
+      hay.forEach(([k,x])=>{r[k]=[...(r[k]||[]),x];});
+    return r;
+  }
+  const reinicio=resetDemo;
+  resetDemo=function(){if(!clave) return alert('Conectate primero con tu clave.');reinicio();};
   async function conectar(c){
-    clave=c; estado.textContent='Conectando...';
+    clave=null; reintentar=null; barra('Conectando...');
     try{
       const quien=await fetch('/.netlify/functions/whatsapp?accion=yo',{headers:{'x-clave':c}});
-      if(quien.status===401){clave=null;estado.textContent='Clave incorrecta';return;}
+      if(quien.status===401){barra('Clave incorrecta'+(falta()?'. Hay datos sin subir a la nube.':''),falta());return;}
       const yo=quien.ok?await quien.json():null;
       if(yo&&yo.rol==='equipo'){
         clave=null; try{sessionStorage.setItem('ch-clave',c);}catch(e){}
         estado.textContent='Conectado como '+yo.nombre;
         document.dispatchEvent(new CustomEvent('ch-conectado',{detail:{yo,clave:c}})); return;
       }
-      const r=await api();
-      if(!r.ok){clave=null;estado.textContent=r.status===401?'Clave incorrecta':'Error '+r.status;return;}
-      const nube=await r.json(); version=nube.version;
+      const r=await fetch('/.netlify/functions/estado',{headers:{'x-clave':c}});
+      if(!r.ok){if(r.status!==401)reintentar=c;barra(r.status===401?'Clave incorrecta':'No se pudo conectar (error '+r.status+'). Se reintenta solo.',true);return;}
+      const nube=await r.json(); version=nube.version; clave=c;
       try{sessionStorage.setItem('ch-clave',c);}catch(e){}
       lectura=!!yo&&yo.rol!=='admin'; document.body.classList.toggle('solo-lectura',lectura);
       if(nube.data){
-        localStorage.setItem(STORAGE_KEY+'-copia',JSON.stringify(state));
-        state=nube.data; ultimo=JSON.stringify(state); guardarLocal(); updateUI(); estado.textContent='Conectado'+(yo?' como '+yo.nombre:'')+(lectura?' (solo lectura)':'');
-      } else if(lectura) estado.textContent='Conectado como '+yo.nombre+' (solo lectura)'; else encolar();
+        // Junta lo que quedó sin subir en este navegador con lo que hay en la nube, en vez de taparlo
+        const previo=ultimo?JSON.parse(ultimo):base;
+        state=lectura?nube.data:previo?mezclar(previo,state,nube.data):rescatar(nube.data);
+        ultimo=JSON.stringify(nube.data); guardarLocal(); updateUI(); barra('Conectado'+(yo?' como '+yo.nombre:'')+(lectura?' (solo lectura)':''));
+        if(falta()) encolar();
+      } else if(lectura) barra('Conectado como '+yo.nombre+' (solo lectura)'); else encolar();
       const wh=document.getElementById('wh-clave'); if(wh) wh.value=c;
       if(yo) document.dispatchEvent(new CustomEvent('ch-conectado',{detail:{yo,clave:c}}));
-    }catch(e){clave=null;estado.textContent='No se pudo conectar';}
+    }catch(e){clave=null;reintentar=c;barra('No se pudo conectar. Se reintenta solo.'+(falta()?' Hay datos sin subir a la nube.':''),falta());}
   }
   // Trae lo que cambiaron los demás, sin pisar algo a medio escribir
   const traer=()=>{ cola=cola.then(async()=>{
     if(!clave||document.hidden||document.activeElement?.closest('#entornoMVP input,#entornoMVP select,#entornoMVP textarea')) return;
-    if(!lectura&&JSON.stringify(state)!==ultimo) return;
+    if(falta()) return;
     const r=await api(); if(!r.ok) return;
-    const nube=await r.json(); if(!nube.data||nube.version<=version) return;
+    const nube=await r.json(); if(!nube.data||nube.version<=version||falta()) return; // si cargaron algo mientras tanto, primero se sube
     const visto=state.ultimoReporte||0;
     state=nube.data; version=nube.version; ultimo=JSON.stringify(state);
     if(lectura) state.ultimoReporte=Math.max(visto,state.ultimoReporte||0);
-    updateUI();
+    guardarLocal(); updateUI();
   }).catch(()=>{}); };
+  const revisar=()=>{if(clave){if(falta())encolar();}else if(reintentar)conectar(reintentar);};
+  setInterval(revisar,20000); addEventListener('online',revisar);
+  addEventListener('beforeunload',e=>{if(clave&&falta())e.preventDefault();});
   setInterval(traer,60000); document.addEventListener('ch-sincronizar',traer);
   boton.onclick=()=>conectar(input.value);
   let previa=null; try{previa=sessionStorage.getItem('ch-clave');}catch(e){}
-  if(previa) conectar(previa);
+  if(previa) conectar(previa); else if(falta()) barra('Sin conectar: hay datos sin subir a la nube. Poné tu clave y tocá Conectar.',true);
 })();
 </script>
 <script>
@@ -576,8 +613,8 @@ updateUI();
   const $=id=>document.getElementById(id);
   const mes=()=>new Date().toLocaleDateString('en-CA',{timeZone:'America/Asuncion'}).slice(0,7);
   function calcular(){
-    const fijos=(state.fijos||[]).reduce((a,f)=>a+f.monto,0);
-    const pauta=Number(state.pautaPlan??state.goals?.pauta)||0;
+    const fijos=(state.fijos||[]).filter(f=>!cubreFondo(f)).reduce((a,f)=>a+f.monto,0);
+    const pauta=(state.fondos||[]).filter(f=>f.nombre.toLowerCase().startsWith('publicidad')&&f.desde.slice(0,7)<=mes()&&sumarMeses(f.desde,f.meses)>mes()+'-01').reduce((a,f)=>a+Math.round(f.total/f.meses),0);
     const reales=state.projects.filter(p=>p.costo>0&&p.precio>0&&p.estado!=='cancelado'&&!String(p.cliente).includes('(demo)'));
     const historico=reales.length?Math.round(reales.reduce((a,p)=>a+(p.precio-p.costo),0)/reales.reduce((a,p)=>a+p.precio,0)*100):0;
     const margen=Number(state.margen)||(historico>0?historico:40);
@@ -587,41 +624,42 @@ updateUI();
     const cobrado=state.movements.filter(m=>m.estado==='pagado'&&m.tipo==='ingreso'&&m.fecha.startsWith(mes())&&!m.concepto.includes('(demo)')).reduce((a,m)=>a+m.importe,0);
     return {fijos,pauta,margen,origenMargen,cobradoEsteMes:cobrado,paraEmpatar:ventas(0),paraLaMeta:ventas(meta),paraIrMuyBien:ventas(meta*1.5),metaGanancia:meta,fondos:resumenFondos().map(({nombre,total,usado,queda,estado,fin,cupo})=>({nombre,total,usado,queda,estado,termina:fin,disponible_este_mes:cupo})),plan_este_mes:{meta:plan().metas.find(x=>x.mes===mes())||null,logrado:numerosMes(mes())}};
   }
+  window.calcularMeta=calcular;
+  // Una vez por mes, cada gasto fijo nace como pendiente. El número sale del gasto y del mes: dos equipos a la vez no lo duplican
+  function fijosDelMes(){
+    const m=mes(), orden=(Number(m.slice(0,4))-2026)*12+Number(m.slice(5)); let hubo=false;
+    (state.fijos||[]).forEach(f=>{
+      if(cubreFondo(f)||(f.mes&&f.mes>=m)) return;
+      const id=f.id+orden/1000; f.mes=m; hubo=true;
+      if(!state.movements.some(x=>x.id===id)) state.movements.push({id,fecha:m+'-01',concepto:f.nombre,importe:f.monto,tipo:'gasto',cuenta:f.cuenta||'banco',estado:'pendiente',categoria:f.categoria||'Gastos fijos',fijoId:f.id});
+    });
+    if(hubo){save();updateUI();}
+  }
+  let admin=false;
+  document.addEventListener('ch-conectado',e=>{admin=e.detail.yo.rol==='admin';if(admin)fijosDelMes();});
+  setInterval(()=>{if(admin&&!document.hidden)fijosDelMes();},3600000);
   function dibujar(){
     const c=calcular();
-    $('fjLista').replaceChildren(...(state.fijos||[]).map(f=>{
-      const d=document.createElement('div'); d.style.cssText='display:flex;justify-content:space-between;gap:8px;padding:4px 0';
-      const t=document.createElement('span'); t.textContent=f.nombre+': '+money(f.monto);
-      const b=document.createElement('button'); b.type='button'; b.textContent='Quitar';
-      b.onclick=()=>{state.fijos=state.fijos.filter(x=>x.id!==f.id);save();updateUI();};
+    $('fjTotal').textContent=money(c.fijos);
+    $('fjLista').replaceChildren(...((state.fijos||[]).length?state.fijos:[{vacio:1}]).map(f=>{
+      const n=(t,clase,x)=>{const q=document.createElement(t);q.className=clase;q.textContent=x;return q;};
+      if(f.vacio) return n('p','muted','Todavía no hay gastos fijos.');
+      const fondo=cubreFondo(f), mov=state.movements.find(m=>m.fijoId===f.id&&m.fecha.startsWith(mes()));
+      const d=n('div','flex flex-wrap justify-between items-center gap-2 py-2 border-t border-slate-100',''), t=n('div','',''), b=n('div','solo-admin flex gap-3','');
+      t.append(n('strong','',f.nombre+': '+money(f.monto)),n('div','text-xs muted',fondo?'Sale del fondo '+fondo.nombre+', no se cuenta dos veces':mov?(mov.estado==='pagado'?'Pagado este mes':'Pendiente este mes'):'Sin movimiento este mes'));
+      const boton=(x,clase,fn)=>{const q=n('button','text-xs font-semibold py-2 '+clase,x);q.type='button';q.onclick=fn;b.append(q);};
+      boton('Cambiar monto','text-blue-600',()=>{const v=Number(String(prompt('Nuevo monto de '+f.nombre+', sin puntos:',f.monto)||'').replace(/\D/g,''));if(!(v>0))return;f.monto=v;if(mov&&mov.estado==='pendiente')mov.importe=v;log('Gasto fijo '+f.nombre+': '+money(v));save();updateUI();});
+      boton('Quitar','text-slate-500',()=>{if(!confirm('¿Quitar '+f.nombre+' de los gastos fijos? Lo que ya se pagó queda en el historial.'))return;state.fijos=state.fijos.filter(x=>x.id!==f.id);state.movements=state.movements.filter(m=>m.fijoId!==f.id||m.estado==='pagado');log('Gasto fijo quitado: '+f.nombre);save();updateUI();});
       d.append(t,b); return d;
     }));
-    $('agPauta').value=c.pauta; $('agMargen').value=c.margen;
+    if(document.activeElement!==$('agMargen')) $('agMargen').value=c.margen;
     const linea=(t,v)=>{const p=document.createElement('p');p.textContent=t+': '+money(v)+(v>c.cobradoEsteMes?' (faltan '+money(v-c.cobradoEsteMes)+')':' ✓');return p;};
-    const nota=document.createElement('p'); nota.className='muted'; nota.textContent='Ventas del mes. Margen '+c.margen+'% ('+c.origenMargen+'). Gastos fijos '+money(c.fijos)+' + publicidad '+money(c.pauta)+'. Muy bien = meta de ganancia + 50%.';
+    const nota=document.createElement('p'); nota.className='muted'; nota.textContent='Ventas del mes. Margen '+c.margen+'% ('+c.origenMargen+'). Gastos fijos '+money(c.fijos)+' + fondo de publicidad '+money(c.pauta)+' por mes. Muy bien = meta de ganancia + 50%.';
     $('agCalculo').replaceChildren(linea('Para empatar',c.paraEmpatar),linea('Para ganar tu meta',c.paraLaMeta),linea('Para que te vaya muy bien',c.paraIrMuyBien),nota);
   }
   const anterior=updateUI;
   updateUI=function(){anterior();dibujar();};
-  $('fjAgregar').onclick=()=>{
-    const nombre=$('fjNombre').value.trim(), monto=Number($('fjMonto').value);
-    if(!nombre||!(monto>0))return;
-    state.fijos=[...(state.fijos||[]),{id:Date.now(),nombre,monto}];
-    $('fjNombre').value='';$('fjMonto').value='';save();updateUI();
-  };
-  $('agPauta').onchange=e=>{state.pautaPlan=Math.max(0,Number(e.target.value)||0);save();updateUI();};
   $('agMargen').onchange=e=>{const n=Number(e.target.value);state.margen=n>0&&n<=100?n:null;save();updateUI();};
-  $('agAnalizar').onclick=async()=>{
-    let clave=null; try{clave=sessionStorage.getItem('ch-clave');}catch(e){}
-    clave=clave||document.getElementById('wh-clave')?.value;
-    if(!clave){$('agRespuesta').textContent='Primero conectá con tu clave, arriba de todo.';return;}
-    $('agRespuesta').textContent='Analizando...';$('agAnalizar').disabled=true;
-    try{
-      const r=await fetch('/.netlify/functions/agente',{method:'POST',headers:{'x-clave':clave},body:JSON.stringify({datos:state,calculo:calcular(),pregunta:$('agPregunta').value})});
-      $('agRespuesta').textContent=await r.text();
-    }catch(e){$('agRespuesta').textContent='No se pudo conectar.';}
-    $('agAnalizar').disabled=false;
-  };
   dibujar();
 })();
 </script>
@@ -641,7 +679,7 @@ updateUI();
   }
   function dibujar(){
     botones('movementsTable',()=>state.movements.slice().sort((a,b)=>b.fecha.localeCompare(a.fecha)),m=>m.concepto,m=>{state.movements=state.movements.filter(x=>x!==m);});
-    botones('opportunitiesTable',()=>state.opportunities,o=>o.cliente,o=>{state.opportunities=state.opportunities.filter(x=>x!==o);});
+    botones('opportunitiesTable',clientesOrden,o=>o.cliente,o=>{state.opportunities=state.opportunities.filter(x=>x!==o);});
     botones('projectsTable',()=>state.projects,p=>p.cliente,p=>{state.projects=state.projects.filter(x=>x!==p);});
   }
   const anterior=updateUI;
@@ -673,7 +711,7 @@ updateUI();
   async function pedir(pregunta){
     const clave=leerClave();
     if(!clave||!conectado()) return null;
-    const r=await fetch('/.netlify/functions/agente',{method:'POST',headers:{'x-clave':clave},body:JSON.stringify({datos:state,calculo:{},pregunta})});
+    const r=await fetch('/.netlify/functions/agente',{method:'POST',headers:{'x-clave':clave},body:JSON.stringify({datos:state,calculo:window.calcularMeta(),pregunta})});
     return r.ok?(await r.text()):null;
   }
   async function enviar(){
@@ -922,12 +960,12 @@ updateUI();
   // Cierre con tipificación: el resultado se carga solo en Clientes
   const origenes={}, cierre={};
   const RES=[['venta','Venta cerrada'],['presupuesto','Presupuesto enviado'],['interesado','Interesado, seguir'],['perdido','No compró'],['cliente','Ya era cliente'],['ajeno','No era una consulta']];
-  const ORI=[['Facebook Ads','Facebook'],['Instagram Ads','Instagram'],['Recomendación','Recomendación'],['WhatsApp directo','WhatsApp directo'],['Otro','Otro']];
+  const ORI=[['Facebook Ads','Facebook'],['Instagram Ads','Instagram'],['Página web','Página web'],['Recomendación','Recomendación'],['WhatsApp directo','WhatsApp directo'],['Otro','Otro']];
   function opciones(caja,lista,campo){$(caja).replaceChildren(...lista.map(([v,t])=>{const b=el('button','',t);b.type='button';b.setAttribute('aria-pressed',cierre[campo]===v);b.onclick=()=>{cierre[campo]=v;pintarCierre();};return b;}));}
   function pintarCierre(){
     const r=cierre.resultado, carga=['venta','presupuesto','interesado','perdido'].includes(r);
     opciones('ciResultado',RES,'resultado'); opciones('ciOrigen',ORI,'origen');
-    $('ciDatos').hidden=!carga; $('ciValorCaja').hidden=!['venta','presupuesto'].includes(r); $('ciMotivoCaja').hidden=r!=='perdido';
+    $('ciDatos').hidden=!carga; $('ciValorCaja').hidden=$('ciPresuCaja').hidden=!['venta','presupuesto'].includes(r); $('ciMotivoCaja').hidden=r!=='perdido';
     $('ciValorTexto').textContent=r==='venta'?'Precio acordado (Gs.)':'Monto del presupuesto (Gs.), si lo sabés'; $('ciError').hidden=true;
   }
   function salirCierre(){$('ciForm').hidden=true;$('waCaja').classList.remove('cerrando');}
@@ -938,17 +976,17 @@ updateUI();
     if(c.asignado_a&&c.asignado_a!==yo.nombre&&!confirm('La está atendiendo '+c.asignado_a+'. ¿La cerrás igual?')) return;
     const previa=(yo.rol==='equipo'?[]:state.opportunities).filter(o=>o.telefono===tel&&o.etapa!=='venta_cerrada').pop();
     Object.assign(cierre,{resultado:null,origen:origenes[tel]||previa?.origen||null,cierre:crypto.randomUUID()});
-    $('ciNombre').value=previa?.cliente||c.nombre||''; $('ciValor').value=previa?.valor||''; $('ciMotivo').selectedIndex=0;
+    $('ciNombre').value=previa?.cliente||c.nombre||''; $('ciValor').value=previa?.valor||''; $('ciPresu').value=previa?.presupuesto||''; $('ciMotivo').selectedIndex=0;
     pintarCierre(); $('ciForm').hidden=false; $('waCaja').classList.add('cerrando'); $('ciForm').scrollTop=0;
   };
   $('ciForm').onsubmit=async e=>{
     e.preventDefault(); const r=cierre.resultado, carga=!$('ciDatos').hidden, error=t=>{$('ciError').textContent=t;$('ciError').hidden=false;};
     if(!r) return error('Elegí cómo terminó el chat.');
     if(carga&&!cierre.origen) return error('Elegí de dónde vino.');
-    if(r==='venta'&&!(Number($('ciValor').value)>0)) return error('Poné el precio acordado.');
+    if(r==='venta'&&!(Number($('ciValor').value)>0)&&!$('ciPresu').value.trim()) return error('Poné el precio acordado o el número de presupuesto.');
     $('ciGuardar').disabled=true; $('ciGuardar').textContent='Cerrando...';
     try{
-      await api({accion:'cerrar',tel,...cierre,nombre:$('ciNombre').value,valor:['venta','presupuesto'].includes(r)?Number($('ciValor').value)||0:0,motivo:r==='perdido'?$('ciMotivo').value:''});
+      await api({accion:'cerrar',tel,...cierre,nombre:$('ciNombre').value,presupuesto:['venta','presupuesto'].includes(r)?$('ciPresu').value.trim():'',valor:['venta','presupuesto'].includes(r)?Number($('ciValor').value)||0:0,motivo:r==='perdido'?$('ciMotivo').value:''});
       salirCierre(); document.dispatchEvent(new CustomEvent('ch-sincronizar')); $('waVolver').click(); refrescar();
       if(r==='venta') alert(yo.rol==='admin'?'Venta cargada. Completá el costo y la ubicación en Proyectos.':'Venta cargada. Un administrador completa el costo.');
     }catch(x){error(x.message);}
@@ -999,7 +1037,7 @@ updateUI();
   updateUI=function(){
     previo(); dibujarPrioridades();
     if(!document.body.classList.contains('solo-lectura')) return;
-    document.querySelectorAll('main table select,main table button,#agPauta,#agMargen,#fjLista button').forEach(n=>{n.disabled=true;if(n.tagName==='BUTTON')n.hidden=true;});
+    document.querySelectorAll('main table select,main table button,#agMargen,#prPresu button').forEach(n=>{n.disabled=true;if(n.tagName==='BUTTON')n.hidden=true;});
   };
   document.addEventListener('ch-conectado',e=>{
     ({yo,clave}=e.detail);
@@ -1105,7 +1143,7 @@ updateUI();
     verFondo();
     if(!fs.length&&!$('foNombre').value){$('foNombre').value='Publicidad';$('foTotal').value=1500000;$('foNuevo').open=true;}
   }
-  const verFondo=()=>{$('movFondoCaja').hidden=!(state.fondos||[]).length||!['gasto','inversion'].includes($('movTipo').value);};
+  const verFondo=()=>{$('movFondoCaja').hidden=!(state.fondos||[]).length||!['gasto','inversion','fijo'].includes($('movTipo').value);};
   $('movTipo').addEventListener('change',verFondo); $('movementForm').addEventListener('reset',()=>setTimeout(verFondo));
   const anterior=updateUI; updateUI=function(){anterior();dibujar();};
   async function traerMeta(){
@@ -1334,6 +1372,64 @@ updateUI();
   document.addEventListener('ch-conectado',e=>{clave=e.detail.clave;if(!$('publicidad').classList.contains('hidden-section'))cargar();});
   $('pbPeriodo').onchange=cargar;
   document.querySelector('[data-section="publicidad"]').addEventListener('click',()=>{showSection('publicidad');cargar();});
+})();
+</script>
+<script>
+// Presupuestos que llegan de la página web
+(function(){
+  const $=id=>document.getElementById(id), caja=$('prPresu');
+  let clave=null, admin=false, lista=[], abierto=null;
+  const el=(t,c,x)=>{const n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;return n;};
+  const ESTADO={pendiente:['Pendiente','bg-amber-50 text-amber-800'],aprobado:['Aprobado','bg-emerald-50 text-emerald-700'],perdido:['Perdido','bg-slate-100 text-slate-600']};
+  async function api(ruta,datos){
+    const r=await fetch('/.netlify/functions/presupuestos'+ruta,datos?{method:'POST',headers:{'x-clave':clave},body:JSON.stringify(datos)}:{headers:{'x-clave':clave}});
+    const j=await r.json().catch(()=>null);
+    if(!r.ok||!j) throw new Error(j&&j.error||'No se pudo conectar. Probá de nuevo.');
+    return j;
+  }
+  function detalle(p){
+    const d=el('div','rounded-xl border border-slate-200 p-4 mt-3 space-y-2'), t=el('div','flex flex-wrap justify-between items-center gap-2'), e=ESTADO[p.estado];
+    t.append(el('strong','text-base',p.numero+' · '+p.cliente),el('span','pill '+e[1],e[0])); d.append(t);
+    const sub=[p.zona,p.telefono?'+'+p.telefono:'',new Date(p.creado).toLocaleDateString('es-PY',{timeZone:'America/Asuncion'})].filter(Boolean).join(' · '); d.append(el('p','text-xs muted',sub));
+    const fila=(a,b,c)=>{const f=el('div','flex justify-between gap-3 '+(c||''));f.append(el('span','',a),el('span','whitespace-nowrap',b));d.append(f);};
+    p.items.forEach(i=>fila(i.cantidad+' × '+i.nombre,money(i.precio*i.cantidad)));
+    if(Number(p.mano_obra))fila('Mano de obra',money(p.mano_obra)); if(Number(p.descuento))fila('Descuento','- '+money(p.descuento));
+    fila('Total',money(p.total),'font-bold border-t border-slate-100 pt-2');
+    p.costo_completo?fila('Tu costo '+money(p.costo),'Ganancia '+money(p.total-p.costo),'text-emerald-700'):d.append(el('p','text-xs text-amber-800','Falta el costo de algún producto: la ganancia no se puede calcular todavía.'));
+    if(p.nota)d.append(el('p','text-xs muted',p.nota));
+    if(p.enlace){const a=el('a','text-blue-600 font-semibold text-xs','Abrir el PDF');a.href=p.enlace;a.target='_blank';a.rel='noopener noreferrer';d.append(a);}
+    if(admin){
+      const b=el('div','flex flex-wrap gap-2 pt-2'), boton=(x,c,accion,pregunta)=>{const q=el('button','btn '+c,x);q.type='button';q.onclick=()=>resolver(p,accion,pregunta,q);b.append(q);};
+      if(p.estado==='pendiente'){boton('Aprobado por el cliente','btn-primary','aprobar','¿El cliente aprobó '+p.numero+'? Pasa a Proyectos por '+money(p.total)+'.');boton('Se perdió','btn-muted','perdido','¿Marcar '+p.numero+' como perdido?');}
+      if(p.estado==='perdido')boton('Volver a pendiente','btn-muted','pendiente');
+      d.append(b);
+    }
+    return d;
+  }
+  function dibujar(aviso){
+    const n=[]; if(aviso)n.push(el('p','text-amber-800',aviso)); if(abierto)n.push(detalle(abierto));
+    const pend=lista.filter(p=>p.estado==='pendiente'&&(!abierto||p.id!==abierto.id));
+    if(pend.length){n.push(el('h3','font-bold mt-4 mb-1','Pendientes de respuesta'));pend.forEach(p=>{const b=el('button','w-full text-left flex justify-between gap-3 py-3 border-t border-slate-100');b.type='button';b.append(el('span','',p.numero+' · '+p.cliente),el('strong','whitespace-nowrap',money(p.total)));b.onclick=()=>{abierto=p;dibujar();};n.push(b);});}
+    if(!n.length)n.push(el('p','muted',lista.length?'No hay presupuestos pendientes.':'Todavía no llegó ninguno de la web.'));
+    caja.replaceChildren(...n);
+  }
+  async function traer(){
+    if(!clave)return;
+    try{lista=await api('');webManda=lista.length>0;if(!proyectoEnEdicion)projCaja.hidden=webManda;if(abierto)abierto=lista.find(p=>p.id===abierto.id)||abierto;dibujar();}catch(e){dibujar(e.message);}
+  }
+  async function resolver(p,accion,pregunta,boton){
+    if(pregunta&&!confirm(pregunta))return; boton.disabled=true;
+    try{await api('',{accion,numero:p.numero});document.activeElement?.blur();document.dispatchEvent(new CustomEvent('ch-sincronizar'));await traer();}
+    catch(e){boton.disabled=false;alert(e.message);}
+  }
+  $('prForm').onsubmit=async e=>{
+    e.preventDefault(); const n=$('prNumero').value.trim(); if(!n)return;
+    if(!clave)return dibujar('Primero conectá con tu clave, arriba de todo.');
+    try{abierto=await api('?numero='+encodeURIComponent(n));dibujar();}catch(x){abierto=null;dibujar(x.message);}
+  };
+  document.querySelector('[data-section="proyectos"]').addEventListener('click',traer);
+  document.addEventListener('ch-conectado',e=>{const r=e.detail.yo.rol;clave=r==='equipo'?null:e.detail.clave;admin=r==='admin';traer();});
+  dibujar();
 })();
 </script>
 </body>

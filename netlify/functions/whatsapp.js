@@ -195,13 +195,56 @@ async function enviar(yo, tel, textoCrudo) {
   return json(200, { ok: true });
 }
 
-const ORIGENES = ["Facebook Ads", "Instagram Ads", "WhatsApp directo", "Recomendación", "Otro"];
+const ORIGENES = ["Facebook Ads", "Instagram Ads", "Página web", "WhatsApp directo", "Recomendación", "Otro"];
 const ETAPAS = { venta: "venta_cerrada", presupuesto: "presupuesto_enviado", interesado: "interesado", perdido: "perdido" };
 const NO_CARGA = ["cliente", "ajeno"]; // ya era cliente, o no es una consulta: solo se cierra
 const origenDe = (tel, valor) => db("wa_ajustes?on_conflict=clave", { method: "POST", body: JSON.stringify({ clave: "origen_" + tel, valor, actualizado: new Date().toISOString() }) }, "resolution=merge-duplicates,return=minimal");
+// Solo si todavía no se sabía de dónde vino
+const origenInicial = (tel, valor) => db("wa_ajustes?on_conflict=clave", { method: "POST", body: JSON.stringify({ clave: "origen_" + tel, valor, actualizado: new Date().toISOString() }) }, "resolution=ignore-duplicates,return=minimal");
+
+// Presupuestos que manda la web. "P/001", "p001" y "1" son el mismo
+const numeroDe = (v) => { const m = String(v || "").trim().match(/^p?[\s\/-]*0*(\d{1,9})$/i); return m ? Number(m[1]) : 0; };
+const buscarPresupuesto = async (v) => (await db("presupuestos?select=*&id=eq." + numeroDe(v)))[0] || null;
+const hoyPY = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Asuncion" });
+const anotar = (data, yo, action) => { data.logs = [{ id: Date.now() + 2, user: yo.nombre, action, timestamp: new Date().toLocaleString("es-PY", { timeZone: "America/Asuncion" }) }, ...(data.logs || [])].slice(0, 100); };
+
+// Un presupuesto aprobado es una sola obra, se apruebe desde el chat o desde Proyectos
+function obraDe(data, yo, p, o) {
+  const obras = data.projects = data.projects || [];
+  let obra = obras.find((x) => x.presupuesto === p.numero);
+  if (!obra) {
+    obra = { id: Date.now() + 1, presupuesto: p.numero, cliente: p.cliente, ubicacion: p.zona || "A definir", precio: Number(p.total), costo: p.costo_completo ? Number(p.costo) : 0, fecha: hoyPY(), estado: "activo", comisionPara: yo.rol === "marketing" ? yo.nombre : "" };
+    obras.push(obra);
+  }
+  if (o && !obra.opportunityId) obra.opportunityId = o.id;
+  return obra;
+}
+
+// Cambia los datos del panel sin pisar lo que otro guardó en el medio
+async function cambiarDatos(fn) {
+  for (let i = 0; i < 5; i++) {
+    const [fila] = await db("app_state?id=eq.1&select=data,version");
+    if (!fila || !fila.data) return "vacio";
+    if (fn(fila.data) === false) return "igual";
+    if ((await cambiar("app_state?id=eq.1&version=eq." + fila.version + "&select=version", { data: fila.data, version: fila.version + 1, updated_at: new Date().toISOString() })).length) return "listo";
+  }
+  return "ocupado";
+}
+const marcarAprobado = (yo, p) => cambiar("presupuestos?id=eq." + p.id, { estado: "aprobado", resuelto_por: yo.nombre, resuelto_at: new Date().toISOString() });
+async function aprobarPresupuesto(yo, p) {
+  const r = await cambiarDatos((data) => {
+    if ((data.projects || []).some((x) => x.presupuesto === p.numero)) return false;
+    const o = (data.opportunities || []).filter((x) => x.presupuesto === p.numero).pop();
+    obraDe(data, yo, p, o);
+    if (o) { o.etapa = "venta_cerrada"; o.valor = Number(p.total); }
+    anotar(data, yo, "Presupuesto aprobado: " + p.numero + " · " + p.cliente);
+  });
+  if (r === "vacio" || r === "ocupado") throw new Error("Estado " + r);
+  if (p.estado !== "aprobado") await marcarAprobado(yo, p);
+}
 
 // Suma el resultado del chat a los datos del panel. Repetir el mismo cierre no lo carga dos veces.
-function anotarCierre(data, yo, c, d) {
+function anotarCierre(data, yo, c, d, p) {
   const ops = data.opportunities = data.opportunities || [], obras = data.projects = data.projects || [];
   if (ops.some((o) => o.cierreId === d.cierre)) return false;
   const etapa = ETAPAS[d.resultado], id = Date.now();
@@ -210,10 +253,12 @@ function anotarCierre(data, yo, c, d) {
   if (!o || o.etapa === "venta_cerrada") { o = { id, telefono: c.telefono, valor: 0 }; ops.push(o); }
   Object.assign(o, { cliente: d.nombre, origen: d.origen, etapa, cierreId: d.cierre, gestiono: yo.nombre, motivo: d.resultado === "perdido" ? d.motivo : "" });
   if (d.valor) o.valor = d.valor;
-  if (d.resultado === "venta" && !obras.some((p) => p.opportunityId === o.id))
+  if (p) { o.presupuesto = p.numero; o.valor = Number(p.total); }
+  if (d.resultado === "venta" && p) obraDe(data, yo, p, o);
+  else if (d.resultado === "venta" && !obras.some((p) => p.opportunityId === o.id))
     obras.push({ id: id + 1, opportunityId: o.id, cliente: d.nombre, ubicacion: "A definir", precio: o.valor, costo: 0, fecha: new Date().toLocaleDateString("en-CA", { timeZone: "America/Asuncion" }), estado: "activo", comisionPara: yo.rol === "marketing" ? yo.nombre : "" });
   const nombres = { venta: "Venta cerrada", presupuesto: "Presupuesto enviado", interesado: "Interesado", perdido: "Perdido" };
-  data.logs = [{ id: id + 2, user: yo.nombre, action: "Chat cerrado: " + d.nombre + " · " + nombres[d.resultado] + " · " + d.origen, timestamp: new Date().toLocaleString("es-PY", { timeZone: "America/Asuncion" }) }, ...(data.logs || [])].slice(0, 100);
+  anotar(data, yo, "Chat cerrado: " + d.nombre + " · " + nombres[d.resultado] + (p ? " " + p.numero : "") + " · " + d.origen);
   return true;
 }
 
@@ -227,16 +272,17 @@ async function cerrarChat(yo, tel, d) {
       motivo: String(d.motivo || "").trim().slice(0, 80), nombre: String(d.nombre || "").trim().slice(0, 60) || c.nombre || "+" + tel };
     if (!ORIGENES.includes(limpio.origen)) return json(400, { error: "Elegí de dónde vino" });
     if (!/^[\w-]{8,60}$/.test(limpio.cierre) || limpio.valor < 0 || limpio.valor > 1e11) return json(400, { error: "Dato inválido" });
-    if (d.resultado === "venta" && !limpio.valor) return json(400, { error: "Poné el precio acordado" });
-    let listo = false;
-    for (let i = 0; i < 5 && !listo; i++) {
-      const [fila] = await db("app_state?id=eq.1&select=data,version");
-      if (!fila || !fila.data) return json(503, { error: "El panel todavía no tiene datos en la nube" });
-      if (!anotarCierre(fila.data, yo, c, limpio)) break;
-      // Si alguien guardó en el medio, vuelve a leer y lo intenta de nuevo
-      listo = (await cambiar("app_state?id=eq.1&version=eq." + fila.version + "&select=version", { data: fila.data, version: fila.version + 1, updated_at: new Date().toISOString() })).length > 0;
-      if (!listo && i === 4) return json(503, { error: "El panel está ocupado, probá de nuevo" });
+    let p = null;
+    if (String(d.presupuesto || "").trim() && ["venta", "presupuesto"].includes(d.resultado)) {
+      p = numeroDe(d.presupuesto) ? await buscarPresupuesto(d.presupuesto) : null;
+      if (!p) return json(400, { error: "No hay ningún presupuesto con ese número" });
+      if (p.estado === "perdido") return json(400, { error: "Ese presupuesto está marcado como perdido" });
     }
+    if (d.resultado === "venta" && !limpio.valor && !p) return json(400, { error: "Poné el precio acordado" });
+    const r = await cambiarDatos((data) => anotarCierre(data, yo, c, limpio, p));
+    if (r === "vacio") return json(503, { error: "El panel todavía no tiene datos en la nube" });
+    if (r === "ocupado") return json(503, { error: "El panel está ocupado, probá de nuevo" });
+    if (p && d.resultado === "venta" && p.estado !== "aprobado") await marcarAprobado(yo, p);
     await origenDe(tel, limpio.origen).catch((e) => console.error("Origen:", e.message));
   }
   await cambiar(conv(tel), { cerrada: true, sin_leer: 0, avisado: false, alertado: false });
@@ -262,7 +308,7 @@ async function usuarios(yo, d) {
   return json(200, { nombre, clave });
 }
 
-Object.assign(exports, { origenDe, autenticar, db, despachar, mandar, recordarGrupo, hash, WASENDER_URL });
+Object.assign(exports, { numeroDe, buscarPresupuesto, aprobarPresupuesto, origenInicial, origenDe, autenticar, db, despachar, mandar, recordarGrupo, hash, WASENDER_URL });
 exports.handler = async (event) => {
   try {
     const yo = await autenticar(event);

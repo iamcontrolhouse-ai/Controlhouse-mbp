@@ -1,7 +1,7 @@
 // WhatsApp por Wasender (conexión por QR) y primera atención de Chloe.
 // Variables: WASENDER_API_KEY, WASENDER_WEBHOOK_SECRET, ANTHROPIC_API_KEY, SUPABASE_URL, SUPABASE_SECRET_KEY
 const crypto = require("crypto");
-const { db, despachar, mandar, recordarGrupo, origenDe, hash, WASENDER_URL } = require("./whatsapp.js");
+const { db, despachar, mandar, recordarGrupo, origenDe, origenInicial, hash, WASENDER_URL } = require("./whatsapp.js");
 
 const MAX_RESPUESTAS = 10; // tope por conversación, para que no charle sin fin
 const MEMORIA = 7 * 864e5; // si alguien del equipo habló en los últimos 7 días, Chloe no se mete
@@ -130,6 +130,9 @@ function anuncio(m) {
   return null;
 }
 
+// Los botones de la web abren WhatsApp con un mensaje ya escrito: por ese texto se sabe que vino de ahí
+const deLaWeb = (t) => /pedido web #|desde la (p[aá]gina )?web|^\s*hola control house, (quiero (hablar de un proyecto|coordinar una visita)|me gustar[ií]a diseñar un proyecto)/i.test(t || "");
+
 // Devuelve { tel, id } si es un mensaje nuevo de un cliente
 async function guardar(m) {
   const k = m.key || {}, jid = String(k.remoteJid || "");
@@ -148,6 +151,7 @@ async function guardar(m) {
   if (nuevo !== true) return null; // repetido
   const red = anuncio(m);
   if (red) await origenDe(tel, red).catch((e) => console.error("Origen:", e.message));
+  else if (deLaWeb(c.texto)) await origenInicial(tel, "Página web").catch((e) => console.error("Origen:", e.message));
   // Copia resumida para el agente administrador; si falla no importa, el mensaje ya está en la bandeja
   await db("webhook_events", { method: "POST", body: JSON.stringify({ source: "whatsapp", payload: { telefono: tel, nombre, tipo: c.tipo, texto: c.texto } }) }).catch((e) => console.error(e.message));
   return { tel, id: k.id };
