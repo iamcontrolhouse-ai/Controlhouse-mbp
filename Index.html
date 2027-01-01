@@ -62,6 +62,12 @@
     .wa-msj small { display:block; font-size:11px; color:#64748b; margin-top:3px; }
     .wa-msj img, .wa-msj video { max-width:100%; border-radius:10px; margin-top:6px; }
     .wa-volver { display:none; }
+    .wa-cierre { flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:14px; }
+    .wa-opciones { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+    .wa-opciones button { min-height:44px; padding:8px 10px; border-radius:10px; font-size:13px; font-weight:650; background:#f1f5f9; color:#334155; }
+    .wa-opciones button[aria-pressed=true] { background:#2563eb; color:white; }
+    .wa.cerrando .wa-mensajes, .wa.cerrando #waForm { display:none; }
+    .wa-cierre .field { font-size:16px; }
     @media(max-width:767px){
       .wa { grid-template-columns:minmax(0,1fr); height:calc(100dvh - 245px); }
       .wa-lista { border-right:0; }
@@ -98,7 +104,7 @@
     <div class="wa-lista">
       <div class="p-3"><input id="waBuscar" type="search" class="field" placeholder="Buscar nombre o número" aria-label="Buscar conversación"></div>
       <div class="wa-filtros" id="waFiltros">
-        <button type="button" data-f="abiertas" aria-pressed="true">Abiertas</button>
+        <button type="button" data-f="abiertas" aria-pressed="true">Abiertas <span id="waAbiertas"></span></button>
         <button type="button" data-f="libres" aria-pressed="false">Sin tomar</button>
         <button type="button" data-f="mias" aria-pressed="false">Mías</button>
         <button type="button" data-f="cerradas" aria-pressed="false">Cerradas</button>
@@ -114,6 +120,18 @@
           <button type="button" id="waTomar" class="btn btn-primary">Tomar</button>
           <button type="button" id="waCerrar" class="btn btn-muted">Cerrar</button>
         </div>
+        <form id="ciForm" class="wa-cierre" hidden>
+          <h3 class="font-bold">¿Cómo terminó?</h3>
+          <div id="ciResultado" class="wa-opciones" role="group" aria-label="Resultado"></div>
+          <div id="ciDatos" class="space-y-4" hidden>
+            <div><h3 class="font-bold mb-2">¿De dónde vino?</h3><div id="ciOrigen" class="wa-opciones" role="group" aria-label="Origen"></div></div>
+            <label class="block text-xs font-semibold text-slate-500">Nombre del cliente<input id="ciNombre" maxlength="60" class="field mt-1"></label>
+            <label id="ciValorCaja" class="block text-xs font-semibold text-slate-500"><span id="ciValorTexto"></span><input id="ciValor" type="number" inputmode="numeric" min="0" step="1" class="field mt-1" placeholder="0"></label>
+            <label id="ciMotivoCaja" class="block text-xs font-semibold text-slate-500">¿Por qué se perdió?<select id="ciMotivo" class="field mt-1"><option>No respondió más</option><option>Le pareció caro</option><option>Eligió a otro</option><option>Lo deja para más adelante</option><option>Fuera de zona</option><option>No hacemos ese trabajo</option></select></label>
+          </div>
+          <p id="ciError" class="text-sm text-red-700" role="alert" hidden></p>
+          <div class="flex gap-2"><button id="ciGuardar" class="btn btn-primary" style="flex:1">Cerrar chat</button><button type="button" id="ciCancelar" class="btn btn-muted">Cancelar</button></div>
+        </form>
         <div id="waMensajes" class="wa-mensajes" aria-live="polite"></div>
         <form id="waForm" class="p-3 border-t border-slate-200">
           <p id="waNota" class="text-xs text-amber-800 mb-2" hidden></p>
@@ -264,6 +282,7 @@
         <select id="pbPeriodo" class="field" style="width:auto" aria-label="Período"><option value="today">Hoy</option><option value="yesterday">Ayer</option><option value="last_7d" selected>Últimos 7 días</option><option value="last_30d">Últimos 30 días</option><option value="this_month">Este mes</option><option value="last_month">Mes pasado</option></select></div>
       <p id="pbAviso" class="text-sm rounded-xl bg-amber-50 border border-amber-100 text-amber-800 p-3" hidden></p>
       <div id="pbDatos" class="space-y-5" hidden><div id="pbTotal" class="grid grid-cols-2 xl:grid-cols-3 gap-3"></div>
+        <div class="card p-5"><h2 class="font-bold mb-1">De dónde vienen los clientes y las ventas</h2><p class="text-xs muted mb-2">Gasto y chats los informa Meta. Consultas y ventas salen de lo que cargan en Clientes, según el origen.</p><div id="pbOrigen" class="text-sm"></div></div>
         <div class="card p-5"><h2 class="font-bold mb-1">Campañas</h2><div id="pbCampanas" class="text-sm"></div></div>
         <div class="card p-5"><h2 class="font-bold mb-1">Mes a mes</h2><div id="pbMeses" class="text-sm"></div></div>
         <p class="text-xs muted" id="pbPie"></p></div></section>
@@ -482,16 +501,34 @@ updateUI();
   let clave=null, version=0, cola=Promise.resolve(), ultimo='', lectura=false;
   const api=(opciones={})=>fetch('/.netlify/functions/estado',{...opciones,headers:{'x-clave':clave}});
   const guardarLocal=save;
-  async function subir(){
+  // Si dos personas guardaron a la vez, junta los cambios de las dos en vez de pedir que reconecten
+  function mezclar(base,mia,suya){
+    const r={...suya}, igual=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+    for(const k of new Set([...Object.keys(mia),...Object.keys(base)])){
+      if(igual(mia[k],base[k])) continue;
+      const listas=[base[k]||[],mia[k]||[],suya[k]||[]];
+      if(!listas.every(l=>Array.isArray(l)&&l.every(x=>x&&x.id!=null))||!Array.isArray(mia[k])){if(k in mia)r[k]=mia[k];else delete r[k];continue;}
+      const [b,m,s]=listas, antes=new Map(b.map(x=>[x.id,x])), ahora=new Map(m.map(x=>[x.id,x])), ya=new Set(s.map(x=>x.id));
+      const junta=s.filter(x=>ahora.has(x.id)||!antes.has(x.id)).map(x=>ahora.has(x.id)&&!igual(ahora.get(x.id),antes.get(x.id))?ahora.get(x.id):x), nuevos=m.filter(x=>!ya.has(x.id)&&!antes.has(x.id));
+      r[k]=k==='logs'?[...nuevos,...junta].slice(0,100):[...junta,...nuevos];
+    }
+    return r;
+  }
+  async function subir(reintento){
     if(!clave||lectura) return;
     const actual=JSON.stringify(state); if(actual===ultimo) return;
     estado.textContent='Guardando...';
     const r=await api({method:'POST',body:JSON.stringify({data:state,version})});
     if(r.ok){ultimo=actual;version=(await r.json()).version;estado.textContent='Guardado en la nube';}
+    else if(r.status===409&&reintento!==2&&ultimo){
+      const g=await api(), nube=g.ok?await g.json():null; if(!nube?.data) throw new Error('sin datos');
+      state=mezclar(JSON.parse(ultimo),state,nube.data); version=nube.version; ultimo=JSON.stringify(nube.data); guardarLocal();
+      await subir(reintento===1?2:1); updateUI();
+    }
     else if(r.status===409){clave=null;estado.textContent='Otro dispositivo hizo cambios. Tocá Conectar para traerlos.';}
     else estado.textContent='No se pudo guardar (error '+r.status+')';
   }
-  const encolar=()=>{cola=cola.then(subir).catch(()=>{estado.textContent='Sin conexión: no se guardó en la nube';});};
+  const encolar=()=>{cola=cola.then(()=>subir()).catch(()=>{estado.textContent='Sin conexión: no se guardó en la nube';});};
   save=function(){revisarComisiones();guardarLocal();encolar();};
   async function conectar(c){
     clave=c; estado.textContent='Conectando...';
@@ -518,7 +555,7 @@ updateUI();
     }catch(e){clave=null;estado.textContent='No se pudo conectar';}
   }
   // Trae lo que cambiaron los demás, sin pisar algo a medio escribir
-  setInterval(()=>{ cola=cola.then(async()=>{
+  const traer=()=>{ cola=cola.then(async()=>{
     if(!clave||document.hidden||document.activeElement?.closest('#entornoMVP input,#entornoMVP select,#entornoMVP textarea')) return;
     if(!lectura&&JSON.stringify(state)!==ultimo) return;
     const r=await api(); if(!r.ok) return;
@@ -527,7 +564,8 @@ updateUI();
     state=nube.data; version=nube.version; ultimo=JSON.stringify(state);
     if(lectura) state.ultimoReporte=Math.max(visto,state.ultimoReporte||0);
     updateUI();
-  }).catch(()=>{}); },60000);
+  }).catch(()=>{}); };
+  setInterval(traer,60000); document.addEventListener('ch-sincronizar',traer);
   boton.onclick=()=>conectar(input.value);
   let previa=null; try{previa=sessionStorage.getItem('ch-clave');}catch(e){}
   if(previa) conectar(previa);
@@ -849,7 +887,7 @@ updateUI();
     if(!document.hidden) try{
       const d=await api(null,'?accion=bandeja'+(pedido?'&tel='+pedido:''));
       if(t!==turno) return;
-      lista=d.lista; dibujarChloe(d.chloe); hayLista=true; dibujarPrioridades();
+      lista=d.lista; if(pedido) origenes[pedido]=d.origen; $('waAbiertas').textContent=lista.filter(x=>!x.cerrada).length||''; dibujarChloe(d.chloe); hayLista=true; dibujarPrioridades();
       const c=lista.find(x=>x.telefono===pedido);
       if(c&&c.sin_leer){c.sin_leer=0;api({accion:'leer',tel:pedido}).catch(()=>{});}
       dibujarLista();
@@ -863,13 +901,14 @@ updateUI();
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refrescar();});
 
   function abrir(t){
+    if(t!==tel) salirCierre();
     if(tel) borradores[tel]=$('waTexto').value;
     if(t!==tel){$('waMensajes').replaceChildren(el('p','muted text-sm','Cargando...'));firma='';}
     tel=t; $('waTexto').value=borradores[t]||'';
     $('waVacio').hidden=true; $('waAbierto').hidden=false; $('waCaja').classList.add('abierta');
     dibujarLista(); dibujarCabecera(); refrescar();
   }
-  $('waVolver').onclick=()=>{borradores[tel]=$('waTexto').value;tel=null;$('waCaja').classList.remove('abierta');$('waAbierto').hidden=true;$('waVacio').hidden=false;dibujarLista();};
+  $('waVolver').onclick=()=>{salirCierre();borradores[tel]=$('waTexto').value;tel=null;$('waCaja').classList.remove('abierta');$('waAbierto').hidden=true;$('waVacio').hidden=false;dibujarLista();};
   $('waBuscar').oninput=dibujarLista;
   $('waFiltros').onclick=e=>{const b=e.target.closest('button');if(!b)return;filtro=b.dataset.f;[...$('waFiltros').children].forEach(x=>x.setAttribute('aria-pressed',x===b));dibujarLista();};
 
@@ -880,7 +919,41 @@ updateUI();
     if(c.asignado_a&&!confirm('La está atendiendo '+c.asignado_a+'. ¿Seguís vos?')) return;
     accion({accion:'tomar',tel,forzar:!!c.asignado_a});
   };
-  $('waCerrar').onclick=()=>accion({accion:'cerrar',tel});
+  // Cierre con tipificación: el resultado se carga solo en Clientes
+  const origenes={}, cierre={};
+  const RES=[['venta','Venta cerrada'],['presupuesto','Presupuesto enviado'],['interesado','Interesado, seguir'],['perdido','No compró'],['cliente','Ya era cliente'],['ajeno','No era una consulta']];
+  const ORI=[['Facebook Ads','Facebook'],['Instagram Ads','Instagram'],['Recomendación','Recomendación'],['WhatsApp directo','WhatsApp directo'],['Otro','Otro']];
+  function opciones(caja,lista,campo){$(caja).replaceChildren(...lista.map(([v,t])=>{const b=el('button','',t);b.type='button';b.setAttribute('aria-pressed',cierre[campo]===v);b.onclick=()=>{cierre[campo]=v;pintarCierre();};return b;}));}
+  function pintarCierre(){
+    const r=cierre.resultado, carga=['venta','presupuesto','interesado','perdido'].includes(r);
+    opciones('ciResultado',RES,'resultado'); opciones('ciOrigen',ORI,'origen');
+    $('ciDatos').hidden=!carga; $('ciValorCaja').hidden=!['venta','presupuesto'].includes(r); $('ciMotivoCaja').hidden=r!=='perdido';
+    $('ciValorTexto').textContent=r==='venta'?'Precio acordado (Gs.)':'Monto del presupuesto (Gs.), si lo sabés'; $('ciError').hidden=true;
+  }
+  function salirCierre(){$('ciForm').hidden=true;$('waCaja').classList.remove('cerrando');}
+  $('ciCancelar').onclick=salirCierre;
+  $('waCerrar').onclick=()=>{
+    const c=lista.find(x=>x.telefono===tel); if(!c) return;
+    if(!$('ciForm').hidden) return salirCierre();
+    if(c.asignado_a&&c.asignado_a!==yo.nombre&&!confirm('La está atendiendo '+c.asignado_a+'. ¿La cerrás igual?')) return;
+    const previa=(yo.rol==='equipo'?[]:state.opportunities).filter(o=>o.telefono===tel&&o.etapa!=='venta_cerrada').pop();
+    Object.assign(cierre,{resultado:null,origen:origenes[tel]||previa?.origen||null,cierre:crypto.randomUUID()});
+    $('ciNombre').value=previa?.cliente||c.nombre||''; $('ciValor').value=previa?.valor||''; $('ciMotivo').selectedIndex=0;
+    pintarCierre(); $('ciForm').hidden=false; $('waCaja').classList.add('cerrando'); $('ciForm').scrollTop=0;
+  };
+  $('ciForm').onsubmit=async e=>{
+    e.preventDefault(); const r=cierre.resultado, carga=!$('ciDatos').hidden, error=t=>{$('ciError').textContent=t;$('ciError').hidden=false;};
+    if(!r) return error('Elegí cómo terminó el chat.');
+    if(carga&&!cierre.origen) return error('Elegí de dónde vino.');
+    if(r==='venta'&&!(Number($('ciValor').value)>0)) return error('Poné el precio acordado.');
+    $('ciGuardar').disabled=true; $('ciGuardar').textContent='Cerrando...';
+    try{
+      await api({accion:'cerrar',tel,...cierre,nombre:$('ciNombre').value,valor:['venta','presupuesto'].includes(r)?Number($('ciValor').value)||0:0,motivo:r==='perdido'?$('ciMotivo').value:''});
+      salirCierre(); document.dispatchEvent(new CustomEvent('ch-sincronizar')); $('waVolver').click(); refrescar();
+      if(r==='venta') alert(yo.rol==='admin'?'Venta cargada. Completá el costo y la ubicación en Proyectos.':'Venta cargada. Un administrador completa el costo.');
+    }catch(x){error(x.message);}
+    $('ciGuardar').disabled=false; $('ciGuardar').textContent='Cerrar chat';
+  };
   $('waForm').onsubmit=async e=>{
     e.preventDefault();
     const destino=tel, texto=$('waTexto').value.trim(); if(!texto||enviando) return;
@@ -1231,6 +1304,19 @@ updateUI();
       };
       $('pbTotal').replaceChildren(...[['Gastado','gasto',0],['Alcance','alcance',1,'Personas que vieron un anuncio'],['Impresiones','impresiones',1,'Veces que se mostró'],['Clics','clics',1,'En el enlace o botón'],['Chats iniciados','chats',1,'Según Meta'],['Costo por chat','costoChat',-1]].map(([t,k,s,c])=>{
         const v=d.total[k], n=el('div','card p-4'); n.append(el('div','text-xs font-semibold text-slate-500 uppercase',t),el('div','text-xl font-bold mt-2',v==null?'-':s===-1||k==='gasto'?plata(v):num(v)),cambio(k,s)); if(c)n.append(el('div','text-xs text-slate-400 mt-1',c)); return n;}));
+      // Consultas creadas en el período, por origen; las ventas son las de esas mismas consultas
+      const diaDe=o=>new Date(o.id).toLocaleDateString('en-CA',{timeZone:'America/Asuncion'}), vendido=o=>(state.projects.find(p=>p.opportunityId===o.id&&p.estado!=='cancelado')||{precio:o.valor}).precio||0;
+      const ops=state.opportunities.filter(o=>!String(o.cliente).includes('(demo)')&&diaDe(o)>=d.rango.since&&diaDe(o)<=d.rango.until), redes=d.redes||[];
+      const NOMBRE={facebook:'Facebook',instagram:'Instagram',messenger:'Messenger',audience_network:'Otras apps y webs',threads:'Threads',whatsapp:'WhatsApp'}, ORIGEN={facebook:'Facebook Ads',instagram:'Instagram Ads'};
+      const filas=[...new Set(['facebook','instagram',...redes.map(r=>r.red)])].map(k=>({nombre:NOMBRE[k]||k,meta:redes.find(r=>r.red===k)||{gasto:0,chats:0},origen:ORIGEN[k]}));
+      [...new Set(ops.map(o=>o.origen))].filter(o=>!Object.values(ORIGEN).includes(o)).forEach(o=>filas.push({nombre:o,origen:o}));
+      $('pbOrigen').replaceChildren(...filas.map(f=>{
+        const suyas=f.origen?ops.filter(o=>o.origen===f.origen):null, v=suyas?suyas.filter(o=>o.etapa==='venta_cerrada'):[], n=el('div','py-3 border-t border-slate-100'), a=el('div','flex justify-between gap-3');
+        a.append(el('strong','',f.nombre),el('strong','',f.meta?plata(f.meta.gasto):'Sin publicidad')); n.append(a);
+        const g=el('div','grid grid-cols-3 gap-2 mt-2'), c=(t,x)=>{const q=el('div');q.append(el('div','text-xs muted',t),el('strong','',x));g.append(q);};
+        if(f.meta)c('Chats',num(f.meta.chats)); if(suyas){c('Consultas',num(suyas.length));c('Ventas',num(v.length));} n.append(g);
+        if(v.length)n.append(el('div','text-xs text-emerald-700 font-semibold mt-2','Vendido '+money(v.reduce((s,o)=>s+vendido(o),0))+(f.meta&&f.meta.gasto?' · cada venta costó '+plata(f.meta.gasto/v.length)+' de publicidad':'')));
+        return n;}));
       const nombreMes=m=>new Date(m+'-15T12:00:00').toLocaleDateString('es-PY',{month:'long',year:'numeric'});
       $('pbMeses').replaceChildren(...(d.meses.length?d.meses.map(m=>{
         const f=el('div','py-3 border-t border-slate-100'), a=el('div','flex justify-between gap-3'); a.append(el('strong','',nombreMes(m.mes)),el('strong','',plata(m.gasto)));
