@@ -74,16 +74,18 @@ exports.handler = async (event) => {
     const hoy = new Date().toLocaleDateString("en-CA", { timeZone: c.timezone_name || "America/Asuncion" });
     const [rango, anterior] = rangos(periodo, hoy);
     const pedir = (level, r, extra) => meta(c.id + "/insights", { level, fields: (level === "campaign" ? "campaign_id," : "") + CAMPOS, time_range: JSON.stringify(r), ...extra });
-    const [total, antes, porCampana, campanas, porMes] = await Promise.all([
+    const [total, antes, porCampana, campanas, porMes, porRed] = await Promise.all([
       pedir("account", rango), pedir("account", anterior), pedir("campaign", rango, { limit: "200" }),
       meta(c.id + "/campaigns", { fields: "id,name,effective_status", limit: "200" }),
       pedir("account", { since: mes(hoy, -5), until: hoy }, { time_increment: "monthly" }),
+      pedir("account", rango, { breakdowns: "publisher_platform" }),
     ]);
     const filas = new Map((porCampana.data || []).map((x) => [x.campaign_id, x]));
     const lista = (campanas.data || []).map((k) => ({ id: k.id, nombre: k.name, activa: k.effective_status === "ACTIVE", estado: k.effective_status, ...numeros(filas.get(k.id)) }))
       .filter((k) => k.activa || k.impresiones).sort((a, b) => b.gasto - a.gasto);
     const datos = { cuenta: c.name, moneda: c.currency, periodo, actualizado: new Date().toISOString(), rango, anterior,
       total: numeros((total.data || [])[0]), antes: (antes.data || []).length ? numeros(antes.data[0]) : null, campanas: lista,
+      redes: (porRed.data || []).map((x) => ({ red: x.publisher_platform, ...numeros(x) })).sort((a, b) => b.gasto - a.gasto),
       meses: (porMes.data || []).map((x) => ({ mes: x.date_start.slice(0, 7), ...numeros(x) })).reverse() };
     guardado.set(periodo, { t: Date.now(), datos });
     return json(200, datos);

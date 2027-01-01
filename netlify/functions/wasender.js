@@ -1,7 +1,7 @@
 // WhatsApp por Wasender (conexión por QR) y primera atención de Chloe.
 // Variables: WASENDER_API_KEY, WASENDER_WEBHOOK_SECRET, ANTHROPIC_API_KEY, SUPABASE_URL, SUPABASE_SECRET_KEY
 const crypto = require("crypto");
-const { db, despachar, mandar, recordarGrupo, hash, WASENDER_URL } = require("./whatsapp.js");
+const { db, despachar, mandar, recordarGrupo, origenDe, hash, WASENDER_URL } = require("./whatsapp.js");
 
 const MAX_RESPUESTAS = 10; // tope por conversación, para que no charle sin fin
 const MEMORIA = 7 * 864e5; // si alguien del equipo habló en los últimos 7 días, Chloe no se mete
@@ -117,6 +117,19 @@ async function saliente(id, tel, c, at) {
   if (nuevo && nuevo.length) await db("wa_conversaciones?telefono=eq." + tel, { method: "PATCH", body: JSON.stringify({ ultimo_texto: c.texto.slice(0, 120), ultimo_at: at, sin_leer: 0, cerrada: false }) });
 }
 
+// Si el chat viene de un anuncio, WhatsApp suele indicar de qué red. Si no lo dice claro, lo elige el equipo al cerrar
+function anuncio(m) {
+  for (const x of Object.values(m.message || {})) {
+    const i = x && typeof x === "object" && x.contextInfo; if (!i) continue;
+    const a = i.externalAdReply || {};
+    if (a.sourceType !== "ad" && !a.ctwaClid && !/ad/i.test(i.entryPointConversionSource || "")) continue;
+    const pista = [i.entryPointConversionApp, a.sourceApp, a.sourceUrl].filter(Boolean).join(" ");
+    if (/instagram/i.test(pista)) return "Instagram Ads";
+    if (/facebook\.com|\bfacebook\b/i.test(pista)) return "Facebook Ads";
+  }
+  return null;
+}
+
 // Devuelve { tel, id } si es un mensaje nuevo de un cliente
 async function guardar(m) {
   const k = m.key || {}, jid = String(k.remoteJid || "");
@@ -133,6 +146,8 @@ async function guardar(m) {
   const nombre = m.pushName || null;
   const nuevo = await db("rpc/wa_recibir", { method: "POST", body: JSON.stringify({ p_wamid: k.id, p_tel: tel, p_nombre: nombre, p_tipo: c.tipo, p_texto: c.texto, p_media: c.media, p_at: at }) });
   if (nuevo !== true) return null; // repetido
+  const red = anuncio(m);
+  if (red) await origenDe(tel, red).catch((e) => console.error("Origen:", e.message));
   // Copia resumida para el agente administrador; si falla no importa, el mensaje ya está en la bandeja
   await db("webhook_events", { method: "POST", body: JSON.stringify({ source: "whatsapp", payload: { telefono: tel, nombre, tipo: c.tipo, texto: c.texto } }) }).catch((e) => console.error(e.message));
   return { tel, id: k.id };

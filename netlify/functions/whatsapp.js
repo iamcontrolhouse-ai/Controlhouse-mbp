@@ -195,6 +195,54 @@ async function enviar(yo, tel, textoCrudo) {
   return json(200, { ok: true });
 }
 
+const ORIGENES = ["Facebook Ads", "Instagram Ads", "WhatsApp directo", "Recomendación", "Otro"];
+const ETAPAS = { venta: "venta_cerrada", presupuesto: "presupuesto_enviado", interesado: "interesado", perdido: "perdido" };
+const NO_CARGA = ["cliente", "ajeno"]; // ya era cliente, o no es una consulta: solo se cierra
+const origenDe = (tel, valor) => db("wa_ajustes?on_conflict=clave", { method: "POST", body: JSON.stringify({ clave: "origen_" + tel, valor, actualizado: new Date().toISOString() }) }, "resolution=merge-duplicates,return=minimal");
+
+// Suma el resultado del chat a los datos del panel. Repetir el mismo cierre no lo carga dos veces.
+function anotarCierre(data, yo, c, d) {
+  const ops = data.opportunities = data.opportunities || [], obras = data.projects = data.projects || [];
+  if (ops.some((o) => o.cierreId === d.cierre)) return false;
+  const etapa = ETAPAS[d.resultado], id = Date.now();
+  // Una consulta que sigue abierta se actualiza; después de una venta, es una consulta nueva
+  let o = ops.filter((x) => x.telefono === c.telefono).pop();
+  if (!o || o.etapa === "venta_cerrada") { o = { id, telefono: c.telefono, valor: 0 }; ops.push(o); }
+  Object.assign(o, { cliente: d.nombre, origen: d.origen, etapa, cierreId: d.cierre, gestiono: yo.nombre, motivo: d.resultado === "perdido" ? d.motivo : "" });
+  if (d.valor) o.valor = d.valor;
+  if (d.resultado === "venta" && !obras.some((p) => p.opportunityId === o.id))
+    obras.push({ id: id + 1, opportunityId: o.id, cliente: d.nombre, ubicacion: "A definir", precio: o.valor, costo: 0, fecha: new Date().toLocaleDateString("en-CA", { timeZone: "America/Asuncion" }), estado: "activo", comisionPara: yo.rol === "marketing" ? yo.nombre : "" });
+  const nombres = { venta: "Venta cerrada", presupuesto: "Presupuesto enviado", interesado: "Interesado", perdido: "Perdido" };
+  data.logs = [{ id: id + 2, user: yo.nombre, action: "Chat cerrado: " + d.nombre + " · " + nombres[d.resultado] + " · " + d.origen, timestamp: new Date().toLocaleString("es-PY", { timeZone: "America/Asuncion" }) }, ...(data.logs || [])].slice(0, 100);
+  return true;
+}
+
+async function cerrarChat(yo, tel, d) {
+  const carga = Object.hasOwn(ETAPAS, String(d.resultado));
+  if (!carga && !NO_CARGA.includes(d.resultado)) return json(400, { error: "Elegí cómo terminó el chat" });
+  const [c] = await db(conv(tel));
+  if (!c) return json(404, { error: "No existe esa conversación" });
+  if (carga) {
+    const limpio = { resultado: d.resultado, origen: d.origen, cierre: String(d.cierre || ""), valor: Math.round(Number(d.valor) || 0),
+      motivo: String(d.motivo || "").trim().slice(0, 80), nombre: String(d.nombre || "").trim().slice(0, 60) || c.nombre || "+" + tel };
+    if (!ORIGENES.includes(limpio.origen)) return json(400, { error: "Elegí de dónde vino" });
+    if (!/^[\w-]{8,60}$/.test(limpio.cierre) || limpio.valor < 0 || limpio.valor > 1e11) return json(400, { error: "Dato inválido" });
+    if (d.resultado === "venta" && !limpio.valor) return json(400, { error: "Poné el precio acordado" });
+    let listo = false;
+    for (let i = 0; i < 5 && !listo; i++) {
+      const [fila] = await db("app_state?id=eq.1&select=data,version");
+      if (!fila || !fila.data) return json(503, { error: "El panel todavía no tiene datos en la nube" });
+      if (!anotarCierre(fila.data, yo, c, limpio)) break;
+      // Si alguien guardó en el medio, vuelve a leer y lo intenta de nuevo
+      listo = (await cambiar("app_state?id=eq.1&version=eq." + fila.version + "&select=version", { data: fila.data, version: fila.version + 1, updated_at: new Date().toISOString() })).length > 0;
+      if (!listo && i === 4) return json(503, { error: "El panel está ocupado, probá de nuevo" });
+    }
+    await origenDe(tel, limpio.origen).catch((e) => console.error("Origen:", e.message));
+  }
+  await cambiar(conv(tel), { cerrada: true, sin_leer: 0, avisado: false, alertado: false });
+  return json(200, { ok: true });
+}
+
 async function usuarios(yo, d) {
   if (yo.rol !== "admin") return json(403, { error: "Solo un administrador maneja usuarios" });
   if (d.accion === "usuarios") return json(200, await db("panel_usuarios?select=id,nombre,rol,activo&order=nombre"));
@@ -214,7 +262,7 @@ async function usuarios(yo, d) {
   return json(200, { nombre, clave });
 }
 
-Object.assign(exports, { autenticar, db, despachar, mandar, recordarGrupo, hash, WASENDER_URL });
+Object.assign(exports, { origenDe, autenticar, db, despachar, mandar, recordarGrupo, hash, WASENDER_URL });
 exports.handler = async (event) => {
   try {
     const yo = await autenticar(event);
@@ -227,14 +275,15 @@ exports.handler = async (event) => {
       if (q.accion === "media") return /^\d+$/.test(q.id || "") ? await verMedia(q.id) : json(400, { error: "Archivo inválido" });
       if (q.accion === "bandeja") {
         const tel = /^\d{5,20}$/.test(q.tel || "") ? q.tel : null;
-        const [lista, mensajes, [ajuste]] = await Promise.all([
+        const [lista, mensajes, [ajuste], [origen]] = await Promise.all([
           db("wa_conversaciones?select=*&order=ultimo_at.desc&limit=200"),
           tel ? db("wa_mensajes?select=id,wamid,direccion,autor,tipo,texto,media_id,estado,error,created_at&telefono=eq." + tel + "&order=created_at.desc,id.desc&limit=100") : [],
           db("wa_ajustes?select=valor&clave=eq.chloe_activa"),
+          tel ? db("wa_ajustes?select=valor&clave=eq.origen_" + tel) : [],
         ]);
         if (porQR() && !faltantes().length) await confirmar(mensajes).catch((e) => console.error(e.message));
         return json(200, {
-          lista, chloe: !!ajuste && ajuste.valor === "si",
+          lista, origen: origen ? origen.valor : null, chloe: !!ajuste && ajuste.valor === "si",
           mensajes: mensajes.reverse().map(({ wamid, ...m }) => ({ ...m, media_id: !!m.media_id })),
         });
       }
@@ -294,7 +343,7 @@ exports.handler = async (event) => {
       return filas.length ? json(200, { ok: true }) : json(409, { error: "Otra persona ya la tomó" });
     }
     if (d.accion === "soltar") { await cambiar(conv(tel), { asignado_a: null, avisado: false, alertado: false, chloe_desde: new Date().toISOString() }); return json(200, { ok: true }); }
-    if (d.accion === "cerrar") { await cambiar(conv(tel), { cerrada: true, sin_leer: 0, avisado: false, alertado: false }); return json(200, { ok: true }); }
+    if (d.accion === "cerrar") return await cerrarChat(yo, tel, d);
     return json(400, { error: "Acción desconocida" });
   } catch (e) {
     console.error(e.message);
