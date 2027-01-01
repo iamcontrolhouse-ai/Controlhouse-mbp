@@ -193,6 +193,7 @@
           <label class="text-xs font-semibold text-slate-500">Cuenta<select id="movCuenta" class="field mt-1"><option value="caja">Caja</option><option value="banco">Banco</option></select></label>
           <label class="text-xs font-semibold text-slate-500">Estado<select id="movEstado" class="field mt-1"><option value="pagado">Pagado / Cobrado</option><option value="pendiente">Pendiente</option></select></label>
           <label class="text-xs font-semibold text-slate-500">Categoría<input id="movCategoria" class="field mt-1" placeholder="Ej. Publicidad, materiales"></label>
+          <label id="movProyectoCaja" class="text-xs font-semibold text-slate-500">¿De qué obra es el cobro?<select id="movProyecto" class="field mt-1"></select></label>
           <label id="movFondoCaja" class="text-xs font-semibold text-slate-500" hidden>Sale del fondo<select id="movFondo" class="field mt-1"></select></label>
           <button type="submit" class="btn btn-primary self-end">Registrar movimiento</button>
         </form>
@@ -233,14 +234,18 @@
 
     <section id="proyectos" class="hidden-section space-y-5">
       <div><p class="text-xs font-semibold uppercase tracking-wider text-blue-600">Operaciones</p><h1 class="section-title">Proyectos y trabajos</h1><p class="text-sm muted">Controlá precio, coste y estado de cada instalación.</p></div>
-      <div class="solo-admin card p-5"><h2 class="font-bold mb-4">Registrar proyecto</h2><form id="projectForm" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+      <div class="solo-admin card p-5"><h2 class="font-bold mb-4" id="projTitulo">Registrar proyecto</h2><form id="projectForm" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
         <label class="text-xs font-semibold text-slate-500">Cliente<input id="projCliente" required class="field mt-1" placeholder="Nombre"></label>
         <label class="text-xs font-semibold text-slate-500">Ubicación<input id="projUbi" required class="field mt-1" placeholder="Ciudad / barrio"></label>
         <label class="text-xs font-semibold text-slate-500">Precio acordado (Gs.)<input id="projPrecio" type="number" min="0" required class="field mt-1" placeholder="0"></label>
         <label class="text-xs font-semibold text-slate-500">Fecha prevista<input id="projFecha" type="date" required class="field mt-1"></label>
         <label class="text-xs font-semibold text-slate-500">Coste estimado (Gs.)<input id="projCosto" type="number" min="0" value="0" class="field mt-1"></label>
-        <button type="submit" class="btn btn-primary self-end">Registrar proyecto</button>
+        <label class="text-xs font-semibold text-slate-500">¿Quién cobra la comisión?<input id="projComision" maxlength="40" list="projNombres" class="field mt-1" placeholder="Vacío si la cerró un socio"><datalist id="projNombres"></datalist></label>
+        <div class="flex gap-2 self-end"><button type="submit" id="projGuardar" class="btn btn-primary">Registrar proyecto</button><button type="button" id="projCancelar" class="btn btn-muted" hidden onclick="salirEdicion()">Cancelar</button></div>
       </form></div>
+      <details class="solo-admin card p-5"><summary class="font-bold cursor-pointer">Comisión por venta: <span id="comTexto" class="font-normal"></span></summary>
+        <p class="text-sm muted my-3">Se paga lo que dé más. Aparece sola en Finanzas como gasto pendiente cuando la obra queda cobrada entera. Cambiar esto no modifica las comisiones ya pagadas.</p>
+        <form id="comForm" class="grid grid-cols-1 sm:grid-cols-2 gap-3"><label class="text-xs font-semibold text-slate-500">Mínimo por venta (Gs.)<input id="comMinimo" type="number" min="0" step="1" required class="field mt-1"></label><label class="text-xs font-semibold text-slate-500">Porcentaje de la ganancia (%)<input id="comPorc" type="number" min="0" max="100" step="0.5" required class="field mt-1"></label><button class="btn btn-primary sm:col-span-2">Guardar comisión</button></form></details>
       <div class="card p-5"><h2 class="font-bold mb-3">Proyectos registrados</h2><div class="overflow-x-auto"><table class="table w-full text-left"><thead><tr><th>Cliente / obra</th><th>Ubicación</th><th>Precio</th><th>Coste estimado</th><th>Margen estimado</th><th>Estado</th></tr></thead><tbody id="projectsTable"></tbody></table></div></div>
     </section>
 
@@ -317,10 +322,10 @@ function money(n){return new Intl.NumberFormat('es-PY',{style:'currency',currenc
 function log(action){state.logs.unshift({id:Date.now(),user:userEl.value,action,timestamp:new Date().toLocaleString('es-PY')});state.logs=state.logs.slice(0,100);}
 function showSection(id){document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden-section'));document.getElementById(id).classList.remove('hidden-section');document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.section===id));updateUI();}
 document.querySelectorAll('.nav-btn').forEach(b=>b.addEventListener('click',()=>showSection(b.dataset.section)));
-function addMovement(e){e.preventDefault();const m={id:Date.now(),fecha:movFecha.value,concepto:movConcepto.value.trim(),importe:Number(movImporte.value),tipo:movTipo.value,cuenta:movCuenta.value,estado:movEstado.value,categoria:movCategoria.value.trim()};if(['gasto','inversion'].includes(m.tipo)&&movFondo.value)m.fondoId=Number(movFondo.value);if(!m.importe||m.importe<1)return;state.movements.push(m);log('Nuevo movimiento: '+m.concepto);e.target.reset();movFecha.value=today.toISOString().slice(0,10);save();updateUI();}
+function addMovement(e){e.preventDefault();const m={id:Date.now(),fecha:movFecha.value,concepto:movConcepto.value.trim(),importe:Number(movImporte.value),tipo:movTipo.value,cuenta:movCuenta.value,estado:movEstado.value,categoria:movCategoria.value.trim()};if(['gasto','inversion'].includes(m.tipo)&&movFondo.value)m.fondoId=Number(movFondo.value);if(m.tipo==='ingreso'&&movProyecto.value)m.proyectoId=Number(movProyecto.value);if(!m.importe||m.importe<1)return;state.movements.push(m);log('Nuevo movimiento: '+m.concepto);e.target.reset();movFecha.value=today.toISOString().slice(0,10);save();updateUI();}
 function addOpportunity(e){e.preventDefault();const o={id:Date.now(),cliente:oppCliente.value.trim(),valor:Number(oppValor.value),origen:oppOrigen.value,etapa:'nuevo_contacto'};state.opportunities.push(o);log('Nueva oportunidad: '+o.cliente);e.target.reset();save();updateUI();}
-function addProject(e){e.preventDefault();const p={id:Date.now(),cliente:projCliente.value.trim(),ubicacion:projUbi.value.trim(),precio:Number(projPrecio.value),costo:Number(projCosto.value)||0,fecha:projFecha.value,estado:'activo'};state.projects.push(p);log('Nuevo proyecto: '+p.cliente);e.target.reset();projFecha.value=today.toISOString().slice(0,10);save();updateUI();}
-function closeOpportunity(id){const o=state.opportunities.find(x=>x.id===id);if(!o)return;o.etapa='venta_cerrada';if(!state.projects.some(p=>p.opportunityId===id)){state.projects.push({id:Date.now(),opportunityId:id,cliente:o.cliente,ubicacion:'A definir',precio:o.valor,costo:0,fecha:today.toISOString().slice(0,10),estado:'activo'});}log('Venta cerrada: '+o.cliente+' (proyecto creado)');save();updateUI();}
+function addProject(e){e.preventDefault();const d={cliente:projCliente.value.trim(),ubicacion:projUbi.value.trim(),precio:Number(projPrecio.value),costo:Number(projCosto.value)||0,fecha:projFecha.value,comisionPara:projComision.value.trim()},p=state.projects.find(x=>x.id===proyectoEnEdicion);if(p){Object.assign(p,d);log('Proyecto editado: '+d.cliente);}else{state.projects.push({id:Date.now(),...d,estado:'activo'});log('Nuevo proyecto: '+d.cliente);}salirEdicion();save();updateUI();}
+function closeOpportunity(id){const o=state.opportunities.find(x=>x.id===id);if(!o)return;o.etapa='venta_cerrada';if(!state.projects.some(p=>p.opportunityId===id)){state.projects.push({id:Date.now(),opportunityId:id,cliente:o.cliente,ubicacion:'A definir',precio:o.valor,costo:0,fecha:today.toISOString().slice(0,10),estado:'activo'});}log('Venta cerrada: '+o.cliente+' (proyecto creado)');save();updateUI();const p=state.projects.find(x=>x.opportunityId===id);if(p&&!p.costo)editarProyecto(p.id);}
 function changeStage(id,value){const o=state.opportunities.find(x=>x.id===id);if(o){o.etapa=value;log('Etapa actualizada para '+o.cliente);save();updateUI();}}
 function changeProjectStatus(id,value){const p=state.projects.find(x=>x.id===id);if(p){p.estado=value;log('Estado del proyecto actualizado: '+p.cliente);save();updateUI();}}
 function closeCurrentMonth(){showSection('objetivos');}
@@ -361,6 +366,42 @@ function numerosMes(mes){
     trabajos:state.projects.filter(p=>p.estado!=='cancelado'&&String(p.fecha).startsWith(mes)&&sin(p.cliente)).length,
     consultas:state.opportunities.filter(o=>new Date(o.id).toLocaleDateString('en-CA',{timeZone:'America/Asuncion'}).startsWith(mes)&&sin(o.cliente)).length};
 }
+// Comisión por venta: el mínimo o un porcentaje de la ganancia, lo que dé más. Nace como gasto pendiente cuando la obra queda cobrada
+const reglaComision=()=>({minimo:50000,porcentaje:5,...state.comision});
+const cobradoDe=p=>state.movements.filter(m=>m.proyectoId===p.id&&m.tipo==='ingreso'&&m.estado==='pagado').reduce((a,m)=>a+m.importe,0);
+function montoComision(p){const r=reglaComision();return Math.round(Math.max(r.minimo,(p.precio-p.costo)*r.porcentaje/100));}
+function revisarComisiones(){
+  const vivos=new Set(state.projects.map(p=>p.id));
+  state.movements=state.movements.filter(m=>!m.comisionDe||m.estado!=='pendiente'||vivos.has(m.comisionDe));
+  state.projects.forEach(p=>{
+    const m=state.movements.find(x=>x.comisionDe===p.id), toca=!!p.comisionPara&&p.estado!=='cancelado'&&p.costo>0&&p.precio>0&&cobradoDe(p)>=p.precio;
+    if(m&&m.estado!=='pendiente') return; // ya pagada: no se toca
+    if(!toca){if(m)state.movements=state.movements.filter(x=>x!==m);delete p.comisionHecha;return;}
+    const datos={concepto:'Comisión '+p.comisionPara+': '+p.cliente,importe:montoComision(p)};
+    if(m) Object.assign(m,datos);
+    else if(!p.comisionHecha){ // si la borran a mano, no vuelve a aparecer
+      p.comisionHecha=true; state.movements.push({id:Date.now()+1,fecha:hoyPY(),...datos,tipo:'gasto',cuenta:'banco',estado:'pendiente',categoria:'Comisiones',comisionDe:p.id});
+      log('Comisión por pagar a '+p.comisionPara+': '+money(datos.importe));
+    }
+  });
+}
+function textoComision(p){
+  if(!p.comisionPara) return '';
+  const m=state.movements.find(x=>x.comisionDe===p.id), n=escapeHTML(p.comisionPara), q=t=>`<div class="text-[11px] text-slate-500 font-normal mt-1">${t}</div>`;
+  return q(m?`Comisión ${n}: ${money(m.importe)} ${m.estado==='pagado'?'pagada':'por pagar'}`:p.comisionHecha?`Comisión ${n}: anulada`:!(p.costo>0)?`Comisión ${n}: falta cargar el costo`:`Comisión ${n}: ${money(montoComision(p))} al terminar de cobrar`);
+}
+function marcarPagado(id){
+  const m=state.movements.find(x=>x.id===id); if(!m||!confirm('¿'+(m.tipo==='gasto'||m.tipo==='inversion'?'Ya se pagó':'Ya se cobró')+' "'+m.concepto+'" por '+money(m.importe)+'? Queda con fecha de hoy.')) return;
+  m.estado='pagado'; m.fecha=hoyPY(); log((m.tipo==='gasto'||m.tipo==='inversion'?'Pagado: ':'Cobrado: ')+m.concepto); save(); updateUI();
+}
+let proyectoEnEdicion=null;
+function editarProyecto(id){
+  const p=state.projects.find(x=>x.id===id); if(!p) return; proyectoEnEdicion=id;
+  projCliente.value=p.cliente;projUbi.value=p.ubicacion==='A definir'?'':p.ubicacion;projPrecio.value=p.precio;projFecha.value=p.fecha;projCosto.value=p.costo||'';projComision.value=p.comisionPara||'';
+  projTitulo.textContent='Editar proyecto';projGuardar.textContent='Guardar cambios';projCancelar.hidden=false;
+  showSection('proyectos');projTitulo.scrollIntoView({block:'center'});
+}
+function salirEdicion(){proyectoEnEdicion=null;projectForm.reset();projFecha.value=hoyPY();projTitulo.textContent='Registrar proyecto';projGuardar.textContent='Registrar proyecto';projCancelar.hidden=true;}
 function escapeHTML(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function updateUI(){
   const paid=state.movements.filter(m=>m.estado==='pagado');
@@ -379,17 +420,21 @@ function updateUI(){
   const metaF=metaMes().factura,cobradoMes=numerosMes(hoyPY().slice(0,7)).facturacion;const pct=metaF>0?cobradoMes/metaF*100:0;metaTarget.textContent=money(cobradoMes)+' de '+money(metaF);metaProgressPercent.textContent=pct.toFixed(1)+'%';barMeta.style.width=Math.min(100,pct)+'%';
   statVentas.textContent=state.opportunities.filter(o=>o.etapa==='venta_cerrada').length;statClientes.textContent=state.opportunities.length;
   
-  movementsTable.innerHTML=state.movements.slice().sort((a,b)=>b.fecha.localeCompare(a.fecha)).map(m=>`<tr><td>${escapeHTML(m.fecha)}</td><td class="font-medium">${escapeHTML(m.concepto)}${m.categoria?`<div class="text-[11px] text-slate-400">${escapeHTML(m.categoria)}</div>`:''}</td><td>${escapeHTML(m.tipo)}</td><td>${escapeHTML(m.cuenta)}</td><td><span class="pill ${m.estado==='pagado'?'bg-emerald-50 text-emerald-700':'bg-amber-50 text-amber-700'}">${escapeHTML(m.estado)}</span></td><td class="text-right font-semibold">${money(m.importe)}</td></tr>`).join('');
+  movementsTable.innerHTML=state.movements.slice().sort((a,b)=>b.fecha.localeCompare(a.fecha)).map(m=>`<tr><td>${escapeHTML(m.fecha)}</td><td class="font-medium">${escapeHTML(m.concepto)}${m.categoria?`<div class="text-[11px] text-slate-400">${escapeHTML(m.categoria)}</div>`:''}${m.estado==='pendiente'?`<button type="button" class="solo-admin text-xs font-semibold text-blue-600 py-2" onclick="marcarPagado(${m.id})">${['gasto','inversion'].includes(m.tipo)?'Ya se pagó':'Ya se cobró'}</button>`:''}</td><td>${escapeHTML(m.tipo)}</td><td>${escapeHTML(m.cuenta)}</td><td><span class="pill ${m.estado==='pagado'?'bg-emerald-50 text-emerald-700':'bg-amber-50 text-amber-700'}">${escapeHTML(m.estado)}</span></td><td class="text-right font-semibold">${money(m.importe)}</td></tr>`).join('');
   movementCount.textContent=state.movements.length+' movimientos';
   const stages={nuevo_contacto:'Nuevo contacto',interesado:'Interesado',presupuesto_enviado:'Presupuesto enviado',negociacion:'Negociación',venta_cerrada:'Venta cerrada',perdido:'Perdido'};
   opportunitiesTable.innerHTML=state.opportunities.map(o=>`<tr><td class="font-semibold">${escapeHTML(o.cliente)}</td><td>${escapeHTML(o.origen)}</td><td><select class="field min-w-[150px]" onchange="changeStage(${o.id},this.value)">${Object.entries(stages).map(([v,l])=>`<option value="${v}" ${o.etapa===v?'selected':''}>${l}</option>`).join('')}</select></td><td class="text-right font-semibold">${money(o.valor)}</td><td class="text-right">${o.etapa!=='venta_cerrada'&&o.etapa!=='perdido'?`<button class="text-blue-600 font-bold text-xs whitespace-nowrap" onclick="closeOpportunity(${o.id})">Cerrar venta</button>`:'<span class="text-xs text-slate-400">—</span>'}</td></tr>`).join('');
-  projectsTable.innerHTML=state.projects.map(p=>`<tr><td class="font-semibold">${escapeHTML(p.cliente)}</td><td>${escapeHTML(p.ubicacion)}</td><td>${money(p.precio)}</td><td>${money(p.costo)}</td><td class="font-bold ${p.precio-p.costo>=0?'text-emerald-600':'text-red-600'}">${money(p.precio-p.costo)}</td><td><select class="field min-w-[125px]" onchange="changeProjectStatus(${p.id},this.value)">${[['activo','Activo'],['en_espera','En espera'],['finalizado','Finalizado'],['cancelado','Cancelado']].map(([v,l])=>`<option value="${v}" ${p.estado===v?'selected':''}>${l}</option>`).join('')}</select></td></tr>`).join('');
+  projectsTable.innerHTML=state.projects.map(p=>`<tr><td class="font-semibold">${escapeHTML(p.cliente)}${textoComision(p)}<button type="button" class="solo-admin text-xs font-semibold text-blue-600 py-2" onclick="editarProyecto(${p.id})">Editar</button></td><td>${escapeHTML(p.ubicacion)}</td><td>${money(p.precio)}<div class="text-[11px] text-slate-500">Cobrado ${money(cobradoDe(p))}</div></td><td>${p.costo>0?money(p.costo):'<span class="text-amber-800">Falta cargar</span>'}</td><td class="font-bold ${p.precio-p.costo>=0?'text-emerald-600':'text-red-600'}">${money(p.precio-p.costo)}</td><td><select class="field min-w-[125px]" onchange="changeProjectStatus(${p.id},this.value)">${[['activo','Activo'],['en_espera','En espera'],['finalizado','Finalizado'],['cancelado','Cancelado']].map(([v,l])=>`<option value="${v}" ${p.estado===v?'selected':''}>${l}</option>`).join('')}</select></td></tr>`).join('');
   const alerts=[];
   resumenFondos().filter(f=>f.nivel).forEach(f=>alerts.push(['Fondo '+escapeHTML(f.nombre)+': '+f.estado.toLowerCase()+'. Quedan '+money(f.queda)+'.',f.nivel===2?'red':'amber']));
   if(state.opportunities.some(o=>o.etapa==='nuevo_contacto'))alerts.push(['Hay contactos nuevos que necesitan seguimiento.','red']);
   if(state.projects.some(p=>p.estado==='activo'))alerts.push(['Hay proyectos activos en curso.','blue']);
   if(pendienteIn>0)alerts.push(['Hay ingresos pendientes de cobro por '+money(pendienteIn)+'.','amber']);
   if(pendienteOut>0)alerts.push(['Hay pagos pendientes por '+money(pendienteOut)+'.','amber']);
+  const comis=state.movements.filter(m=>m.comisionDe&&m.estado==='pendiente'); if(comis.length)alerts.push(['Comisiones por pagar: '+money(comis.reduce((a,m)=>a+m.importe,0))+'.','amber']);
+  {const v=movProyecto.value,rc=reglaComision();movProyecto.replaceChildren(new Option('Ninguna',''),...state.projects.filter(p=>p.estado!=='cancelado').map(p=>new Option(p.cliente+(p.precio>cobradoDe(p)?' · faltan '+money(p.precio-cobradoDe(p)):' · cobrado'),p.id)));if([...movProyecto.options].some(o=>o.value===v))movProyecto.value=v;
+  projNombres.replaceChildren(...[...new Set(['Azahar',...state.projects.map(p=>p.comisionPara).filter(Boolean)])].map(n=>new Option(n)));
+  comTexto.textContent=money(rc.minimo)+' o '+String(rc.porcentaje).replace('.',',')+'% de la ganancia';if(!comForm.contains(document.activeElement)){comMinimo.value=rc.minimo;comPorc.value=rc.porcentaje;}}
   alertsContainer.innerHTML=alerts.length?alerts.map(([t,c])=>`<div class="rounded-lg p-2 border ${c==='red'?'bg-red-50 border-red-100 text-red-700':c==='amber'?'bg-amber-50 border-amber-100 text-amber-800':'bg-blue-50 border-blue-100 text-blue-700'}">${t}</div>`).join(''):'<p class="text-slate-400">No hay alertas activas.</p>';
   alertCount.textContent=alerts.length;
   const activity=state.logs.slice(0,8).map(l=>`<div class="flex gap-2"><span class="text-slate-400 shrink-0">${escapeHTML(l.timestamp)}</span><span><strong>${escapeHTML(l.user)}:</strong> ${escapeHTML(l.action)}</span></div>`).join('');
@@ -399,6 +444,8 @@ function updateUI(){
 function exportData(){const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='control-house-respaldo-'+today.toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(a.href);}
 function resetDemo(){if(confirm('¿Borrar los datos actuales y volver a los datos de demostración?')){state=demoState();save();updateUI();showSection('resumen');}}
 movementForm.addEventListener('submit',addMovement);opportunityForm.addEventListener('submit',addOpportunity);projectForm.addEventListener('submit',addProject);
+movTipo.addEventListener('change',()=>{movProyectoCaja.hidden=movTipo.value!=='ingreso';});movementForm.addEventListener('reset',()=>setTimeout(()=>{movProyectoCaja.hidden=false;}));
+comForm.addEventListener('submit',e=>{e.preventDefault();state.comision={minimo:Number(comMinimo.value),porcentaje:Number(comPorc.value)};log('Comisión: '+money(state.comision.minimo)+' o '+state.comision.porcentaje+'% de la ganancia');save();document.activeElement.blur();updateUI();});
 updateUI();
 </script>
 <script>
@@ -445,7 +492,7 @@ updateUI();
     else estado.textContent='No se pudo guardar (error '+r.status+')';
   }
   const encolar=()=>{cola=cola.then(subir).catch(()=>{estado.textContent='Sin conexión: no se guardó en la nube';});};
-  save=function(){guardarLocal();encolar();};
+  save=function(){revisarComisiones();guardarLocal();encolar();};
   async function conectar(c){
     clave=c; estado.textContent='Conectando...';
     try{
@@ -550,7 +597,7 @@ updateUI();
       const b=document.createElement('button');
       b.type='button'; b.textContent='🗑 Borrar';
       b.style.cssText='display:block;margin-top:4px;color:#dc2626;font-size:12px';
-      b.onclick=()=>{ if(!confirm('¿Borrar "'+nombre(item)+'"?'))return; borrar(item); log('Borrado: '+nombre(item)); updateUI(); };
+      b.onclick=()=>{ if(!confirm('¿Borrar "'+nombre(item)+'"?'))return; borrar(item); log('Borrado: '+nombre(item)); save(); updateUI(); };
       celda.appendChild(b);
     });
   }
