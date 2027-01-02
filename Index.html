@@ -63,6 +63,7 @@
     .wa-msj img, .wa-msj video { max-width:100%; border-radius:10px; margin-top:6px; }
     .wa-volver { display:none; }
     .wa-cierre { flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:14px; }
+    .wa-item .canal, .canal { color:white; border-radius:999px; font-size:10px; font-weight:700; padding:1px 8px; white-space:nowrap; flex-shrink:0; }
     .wa-opciones { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
     .wa-opciones button { min-height:44px; padding:8px 10px; border-radius:10px; font-size:13px; font-weight:650; background:#f1f5f9; color:#334155; }
     .wa-opciones button[aria-pressed=true] { background:#2563eb; color:white; }
@@ -85,7 +86,7 @@
     </div>
     <div class="ventanas" role="tablist" aria-label="Ventanas">
       <button type="button" role="tab" id="tabMVP" aria-selected="true" aria-controls="entornoMVP">MVP</button>
-      <button type="button" role="tab" id="tabWA" aria-selected="false" aria-controls="entornoWA">WhatsApp<span id="waGlobo" class="globo" hidden></span></button>
+      <button type="button" role="tab" id="tabWA" aria-selected="false" aria-controls="entornoWA">Mensajes<span id="waGlobo" class="globo" hidden></span></button>
     </div>
     <div class="flex items-center gap-2" id="controlesMVP">
       <span class="hidden sm:inline text-xs text-slate-400">Vista de usuario</span>
@@ -107,6 +108,7 @@
         <button type="button" data-f="abiertas" aria-pressed="true">Abiertas <span id="waAbiertas"></span></button>
         <button type="button" data-f="libres" aria-pressed="false">Sin tomar</button>
         <button type="button" data-f="mias" aria-pressed="false">Mías</button>
+        <button type="button" data-f="seguir" aria-pressed="false">Seguimiento <span id="waSeguir"></span></button>
         <button type="button" data-f="cerradas" aria-pressed="false">Cerradas</button>
       </div>
       <div id="waLista" style="overflow-y:auto;flex:1"></div>
@@ -128,6 +130,7 @@
             <label class="block text-xs font-semibold text-slate-500">Nombre del cliente<input id="ciNombre" maxlength="60" class="field mt-1"></label>
             <label id="ciPresuCaja" class="block text-xs font-semibold text-slate-500">Número de presupuesto, si tiene<input id="ciPresu" maxlength="12" autocomplete="off" class="field mt-1" placeholder="Ej. P001"></label>
             <label id="ciValorCaja" class="block text-xs font-semibold text-slate-500"><span id="ciValorTexto"></span><input id="ciValor" type="number" inputmode="numeric" min="0" step="1" class="field mt-1" placeholder="0"></label>
+            <div id="ciSeguirCaja"><h3 class="font-bold mb-2">¿Cuándo le volvemos a escribir?</h3><div id="ciSeguir" class="wa-opciones" role="group" aria-label="Seguimiento"></div><input id="ciFecha" type="date" class="field mt-2" aria-label="Fecha para volver a escribirle"></div>
             <label id="ciMotivoCaja" class="block text-xs font-semibold text-slate-500">¿Por qué se perdió?<select id="ciMotivo" class="field mt-1"><option>No respondió más</option><option>Le pareció caro</option><option>Eligió a otro</option><option>Lo deja para más adelante</option><option>Fuera de zona</option><option>No hacemos ese trabajo</option></select></label>
           </div>
           <p id="ciError" class="text-sm text-red-700" role="alert" hidden></p>
@@ -165,7 +168,7 @@
     </div>
     <div class="rounded-xl bg-blue-50 border border-blue-100 p-4">
       <div class="text-xs font-bold text-blue-800 mb-1">MODO PROTOTIPO</div>
-      <p class="text-xs leading-relaxed text-blue-700">Los datos se guardan en la nube al conectar con tu clave. WhatsApp está en su propia ventana, arriba. Los números de Facebook e Instagram están en Publicidad.</p>
+      <p class="text-xs leading-relaxed text-blue-700">Los datos se guardan en la nube al conectar con tu clave. WhatsApp e Instagram están en Mensajes, arriba. Los números de Facebook e Instagram están en Publicidad.</p>
     </div>
   </aside>
 
@@ -232,12 +235,12 @@
     </section>
 
     <section id="clientes" class="hidden-section space-y-5">
-      <div><p class="text-xs font-semibold uppercase tracking-wider text-blue-600">Gestión comercial</p><h1 class="section-title">Clientes y oportunidades</h1><p class="text-sm muted">Historial de cada chat que cerrás en WhatsApp: si se vendió, si se perdió o si sigue en curso.</p></div>
-      <details class="solo-admin card p-5"><summary class="font-bold cursor-pointer">Cargar uno que no vino por WhatsApp</summary>
+      <div><p class="text-xs font-semibold uppercase tracking-wider text-blue-600">Gestión comercial</p><h1 class="section-title">Clientes y oportunidades</h1><p class="text-sm muted">Historial de cada chat que cerrás en Mensajes: si se vendió, si se perdió o si sigue en curso.</p></div>
+      <details class="solo-admin card p-5"><summary class="font-bold cursor-pointer">Cargar uno que no vino por Mensajes</summary>
         <form id="opportunityForm" class="mt-4 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
           <label class="text-xs font-semibold text-slate-500">Cliente<input id="oppCliente" required class="field mt-1" placeholder="Nombre del cliente"></label>
           <label class="text-xs font-semibold text-slate-500">Valor estimado (Gs.)<input id="oppValor" type="number" min="0" required class="field mt-1" placeholder="0"></label>
-          <label class="text-xs font-semibold text-slate-500">Origen<select id="oppOrigen" class="field mt-1"><option value="Facebook Ads">Facebook Ads</option><option value="Instagram Ads">Instagram Ads</option><option value="Página web">Página web</option><option value="WhatsApp directo">WhatsApp directo</option><option value="Recomendación">Recomendación</option><option value="Otro">Otro</option></select></label>
+          <label class="text-xs font-semibold text-slate-500">Origen<select id="oppOrigen" class="field mt-1"><option value="Facebook Ads">Facebook Ads</option><option value="Instagram Ads">Instagram Ads</option><option value="Instagram directo">Instagram directo</option><option value="Página web">Página web</option><option value="WhatsApp directo">WhatsApp directo</option><option value="Recomendación">Recomendación</option><option value="Otro">Otro</option></select></label>
           <button type="submit" class="btn btn-primary self-end">Agregar</button>
         </form>
       </details>
@@ -303,7 +306,7 @@
       <div><p class="text-xs font-semibold uppercase tracking-wider text-blue-600">Administración</p><h1 class="section-title">Configuración y actividad</h1><p class="text-sm muted">Registro básico de quién hizo cada cambio en este navegador.</p></div>
       <div class="card p-5"><div class="flex flex-wrap justify-between gap-2 items-center mb-3"><h2 class="font-bold">Registro de actividades</h2><button class="btn btn-muted" onclick="exportData()">Exportar respaldo JSON</button></div><div id="activityLog" class="space-y-2 text-xs text-slate-600 font-mono"></div></div>
       <div class="card p-5" id="usCaja" hidden><h2 class="font-bold">Usuarios y niveles</h2>
-        <p class="text-xs muted mt-1 mb-3"><strong>Administrador:</strong> ve y cambia todo, y maneja usuarios. <strong>Marketing:</strong> ve los números sin poder cambiarlos y contesta WhatsApp. <strong>Equipo:</strong> solo WhatsApp.</p>
+        <p class="text-xs muted mt-1 mb-3"><strong>Administrador:</strong> ve y cambia todo, y maneja usuarios. <strong>Marketing:</strong> ve los números sin poder cambiarlos y contesta mensajes. <strong>Equipo:</strong> solo mensajes.</p>
         <form id="usForm" class="flex flex-wrap gap-2"><input id="usNombre" required minlength="2" maxlength="40" class="field" style="flex:1 1 160px" placeholder="Nombre" aria-label="Nombre">
           <select id="usRol" class="field" style="flex:1 1 130px" aria-label="Nivel"><option value="equipo">Equipo</option><option value="marketing">Marketing</option><option value="admin">Administrador</option></select>
           <button class="btn btn-primary">Crear usuario</button></form>
@@ -442,7 +445,7 @@ function updateUI(){
   movementsTable.innerHTML=state.movements.slice().sort((a,b)=>b.fecha.localeCompare(a.fecha)).map(m=>`<tr><td>${escapeHTML(m.fecha)}</td><td class="font-medium">${escapeHTML(m.concepto)}${m.categoria?`<div class="text-[11px] text-slate-400">${escapeHTML(m.categoria)}</div>`:''}${m.estado==='pendiente'?`<button type="button" class="solo-admin text-xs font-semibold text-blue-600 py-2" onclick="marcarPagado(${m.id})">${['gasto','inversion'].includes(m.tipo)?'Ya se pagó':'Ya se cobró'}</button>`:''}</td><td>${escapeHTML(m.tipo)}</td><td>${escapeHTML(m.cuenta)}</td><td><span class="pill ${m.estado==='pagado'?'bg-emerald-50 text-emerald-700':'bg-amber-50 text-amber-700'}">${escapeHTML(m.estado)}</span></td><td class="text-right font-semibold">${money(m.importe)}</td></tr>`).join('');
   movementCount.textContent=state.movements.length+' movimientos';
   const stages={nuevo_contacto:'Nuevo contacto',interesado:'Interesado',presupuesto_enviado:'Presupuesto enviado',negociacion:'Negociación',venta_cerrada:'Venta cerrada',perdido:'Perdido'};
-  opportunitiesTable.innerHTML=clientesOrden().map(o=>`<tr><td class="font-semibold min-w-[170px]">${escapeHTML(o.cliente)}<div class="text-[11px] text-slate-500 font-normal">${escapeHTML([new Date(o.id).toLocaleDateString('es-PY',{timeZone:'America/Asuncion'}),o.telefono?'+'+o.telefono:'',o.presupuesto,o.gestiono?'Cerró '+o.gestiono:'',o.etapa==='perdido'?o.motivo:''].filter(Boolean).join(' · '))}</div></td><td>${escapeHTML(o.origen)}</td><td><select class="field min-w-[150px]" onchange="changeStage(${o.id},this.value)">${Object.entries(stages).map(([v,l])=>`<option value="${v}" ${o.etapa===v?'selected':''}>${l}</option>`).join('')}</select></td><td class="text-right font-semibold">${money(o.valor)}</td><td class="text-right">${o.etapa!=='venta_cerrada'&&o.etapa!=='perdido'?`<button class="text-blue-600 font-bold text-xs whitespace-nowrap" onclick="closeOpportunity(${o.id})">Cerrar venta</button>`:'<span class="text-xs text-slate-400">—</span>'}</td></tr>`).join('');
+  opportunitiesTable.innerHTML=clientesOrden().map(o=>`<tr><td class="font-semibold min-w-[170px]">${escapeHTML(o.cliente)}<div class="text-[11px] text-slate-500 font-normal">${escapeHTML([new Date(o.id).toLocaleDateString('es-PY',{timeZone:'America/Asuncion'}),o.telefono?(String(o.telefono).startsWith('ig')?'Instagram':'+'+o.telefono):'',o.seguimiento&&['interesado','presupuesto_enviado'].includes(o.etapa)?'Volver a escribirle: '+o.seguimiento.split('-').reverse().join('/'):'',o.presupuesto,o.gestiono?'Cerró '+o.gestiono:'',o.etapa==='perdido'?o.motivo:''].filter(Boolean).join(' · '))}</div></td><td>${escapeHTML(o.origen)}</td><td><select class="field min-w-[150px]" onchange="changeStage(${o.id},this.value)">${Object.entries(stages).map(([v,l])=>`<option value="${v}" ${o.etapa===v?'selected':''}>${l}</option>`).join('')}</select></td><td class="text-right font-semibold">${money(o.valor)}</td><td class="text-right">${o.etapa!=='venta_cerrada'&&o.etapa!=='perdido'?`<button class="text-blue-600 font-bold text-xs whitespace-nowrap" onclick="closeOpportunity(${o.id})">Cerrar venta</button>`:'<span class="text-xs text-slate-400">—</span>'}</td></tr>`).join('');
   projectsTable.innerHTML=state.projects.map(p=>`<tr><td class="font-semibold">${escapeHTML(p.cliente)}${textoComision(p)}<button type="button" class="solo-admin text-xs font-semibold text-blue-600 py-2" onclick="editarProyecto(${p.id})">Editar</button>${p.presupuesto?`<div class="text-[11px] text-slate-500 font-normal">Presupuesto ${escapeHTML(p.presupuesto)}</div>`:''}</td><td>${escapeHTML(p.ubicacion)}</td><td>${money(p.precio)}<div class="text-[11px] text-slate-500">Cobrado ${money(cobradoDe(p))}</div></td><td>${p.costo>0?money(p.costo):'<span class="text-amber-800">Falta cargar</span>'}</td><td class="font-bold ${p.precio-p.costo>=0?'text-emerald-600':'text-red-600'}">${money(p.precio-p.costo)}</td><td><select class="field min-w-[125px]" onchange="changeProjectStatus(${p.id},this.value)">${[['activo','Activo'],['en_espera','En espera'],['finalizado','Finalizado'],['cancelado','Cancelado']].map(([v,l])=>`<option value="${v}" ${p.estado===v?'selected':''}>${l}</option>`).join('')}</select></td></tr>`).join('');
   const alerts=[];
   resumenFondos().filter(f=>f.nivel).forEach(f=>alerts.push(['Fondo '+escapeHTML(f.nombre)+': '+f.estado.toLowerCase()+'. Quedan '+money(f.queda)+'.',f.nivel===2?'red':'amber']));
@@ -788,21 +791,31 @@ updateUI();
   function avisoBase(){
     aviso(!yo?'Conectá con tu clave, arriba de todo, para ver las conversaciones.'
       :yo.falta.length?'Podés ver lo que llega, pero todavía no contestar. Falta cargar en Netlify: '+yo.falta.map(f=>FALTA[f]+' ('+f+')').join(', ')+'.'
-      :yo.sesion&&yo.sesion!=='connected'?'Wasender no está conectado al WhatsApp del celular (estado: '+yo.sesion+'). Revisá la sesión en Wasender y después recargá esta página.':'');
+      :yo.sesion&&yo.sesion!=='connected'?'Wasender no está conectado al WhatsApp del celular (estado: '+yo.sesion+'). Revisá la sesión en Wasender y después recargá esta página.':errorIG);
   }
 
+  // De dónde es cada chat
+  const esIG=c=>c.telefono.startsWith('ig'), numero=c=>esIG(c)?'Instagram':'+'+c.telefono;
+  const canal=c=>{const n=el('span','canal',esIG(c)?'Instagram':'WhatsApp');n.style.background=esIG(c)?'#c2256b':'#15803d';return n;};
+  // Clientes que todavía pueden comprar, aunque el chat esté cerrado
+  const QUEDO={interesado:'Interesado',presupuesto:'Presupuesto enviado'}, DE={interesado:'interesado',presupuesto_enviado:'presupuesto'};
+  const sigue=c=>{const o=yo&&yo.rol!=='equipo'?state.opportunities.filter(o=>o.telefono===c.telefono).pop():null;return QUEDO[o?DE[o.etapa]:c.etapa]||null;};
+  const enSeguimiento=()=>lista.filter(c=>c.cerrada&&sigue(c)).sort((a,b)=>(a.seguimiento||'9')<(b.seguimiento||'9')?-1:1);
+  const toca=c=>c.seguimiento&&c.seguimiento<=hoyPY(), dia=f=>f.split('-').reverse().slice(0,2).join('/');
   function dibujarLista(){
     const b=$('waBuscar').value.trim().toLowerCase(), n=b.replace(/\D/g,'');
-    const visibles=lista.filter(c=>b?((c.nombre||'').toLowerCase().includes(b)||(n&&c.telefono.includes(n)))
+    const seg=enSeguimiento(), tocan=seg.filter(toca).length; $('waSeguir').textContent=seg.length||''; $('waSeguir').style.color=tocan?'#b91c1c':'';
+    const visibles=!b&&filtro==='seguir'?seg:lista.filter(c=>b?((c.nombre||'').toLowerCase().includes(b)||(n&&c.telefono.includes(n)))
       :filtro==='cerradas'?c.cerrada:!c.cerrada&&(filtro==='abiertas'||(filtro==='libres'?!c.asignado_a:c.asignado_a===yo?.nombre)));
     $('waLista').replaceChildren(...(visibles.length?visibles.map(c=>{
       const f=el('button','wa-item'); f.type='button'; f.setAttribute('aria-current',c.telefono===tel);
-      const a=el('div'); a.append(el('strong','corta text-sm',c.nombre||'+'+c.telefono),el('span','text-xs muted',hora(c.ultimo_at)));
+      const a=el('div'); a.append(el('strong','corta text-sm',c.nombre||numero(c)),el('span','text-xs muted',hora(c.ultimo_at)));
       const z=el('div'); z.append(el('span','corta text-xs muted',c.ultimo_texto||''));
       if(c.sin_leer) z.append(el('span','globo',c.sin_leer));
-      f.append(a,z,el('span','text-xs '+(c.asignado_a?'text-blue-600':'text-amber-800'),c.asignado_a?'Atiende '+c.asignado_a:'Sin tomar'));
+      const p=el('div'), s=sigue(c), i=el('span','text-xs '+(c.cerrada&&toca(c)?'text-red-700 font-semibold':c.asignado_a||c.cerrada?'text-blue-600':'text-amber-800'),[c.cerrada?(s?'':'Cerrada'):c.asignado_a?'Atiende '+c.asignado_a:'Sin tomar',s,c.cerrada&&s&&c.seguimiento?(toca(c)?'escribirle hoy':'escribirle el '+dia(c.seguimiento)):''].filter(Boolean).join(' · '));
+      p.append(i,canal(c)); f.append(a,z,p);
       f.onclick=()=>abrir(c.telefono); return f;
-    }):[el('p','muted text-sm p-4',b?'Ninguna conversación coincide.':filtro==='abiertas'?'Todavía no llegó ningún mensaje.':'No hay conversaciones acá.')]));
+    }):[el('p','muted text-sm p-4',b?'Ninguna conversación coincide.':filtro==='seguir'?'Cuando cierres un chat como Interesado o Presupuesto enviado, queda acá.':filtro==='abiertas'?'Todavía no llegó ningún mensaje.':'No hay conversaciones acá.')]));
     const total=lista.reduce((a,c)=>a+(c.cerrada?0:c.sin_leer),0);
     $('waGlobo').textContent=total>99?'99+':total; $('waGlobo').hidden=!total;
   }
@@ -819,8 +832,9 @@ updateUI();
       const [n,motivo]=!c.asignado_a&&c.alertado?[0,'🚨 Urgente: está molesto o listo para comprar']
         :!c.asignado_a&&c.avisado?[1,'🔔 Chloe ya habló con él, falta que alguien lo tome']
         :espera&&Date.now()-new Date(t)>12e4?[2,'💬 Espera respuesta hace '+hace(t)+de]:[];
-      if(motivo) ps.push({n,t:+new Date(t),quien:c.nombre||'+'+c.telefono,motivo,ir:()=>{ventana('WA');abrir(c.telefono);}});
+      if(motivo) ps.push({n,t:+new Date(t),quien:c.nombre||numero(c),motivo,ir:()=>{ventana('WA');abrir(c.telefono);}});
     });
+    enSeguimiento().filter(toca).forEach(c=>ps.push({n:2.5,t:Date.parse(c.seguimiento),quien:c.nombre||numero(c),motivo:'📅 Toca volver a escribirle · '+sigue(c),ir:()=>{ventana('WA');abrir(c.telefono);}}));
     state.opportunities.filter(o=>o.etapa==='nuevo_contacto').forEach(o=>ps.push({n:3,t:o.id,quien:o.cliente,motivo:'📋 Contacto nuevo sin seguimiento'+(o.id>1e12?' hace '+hace(o.id):''),ir:()=>showSection('clientes')}));
     ps.sort((a,b)=>a.n-b.n||a.t-b.t);
     const f=JSON.stringify(ps.map(p=>[p.quien,p.motivo])); if(f===firmaPr) return; firmaPr=f;
@@ -871,13 +885,14 @@ updateUI();
   function dibujarCabecera(){
     const c=lista.find(x=>x.telefono===tel); if(!c) return;
     const mia=c.asignado_a===yo.nombre, ajena=c.asignado_a&&!mia;
-    $('waNombre').textContent=c.nombre||'+'+c.telefono;
-    $('waDetalle').textContent='+'+c.telefono+' · '+(c.cerrada?'Cerrada':c.asignado_a?'Atiende '+(mia?'vos':c.asignado_a):'Sin tomar');
+    $('waNombre').textContent=c.nombre||numero(c);
+    $('waDetalle').textContent=numero(c)+' · '+(sigue(c)?sigue(c)+' · ':'')+(c.cerrada?'Cerrada':c.asignado_a?'Atiende '+(mia?'vos':c.asignado_a):'Sin tomar');
     $('waTomar').textContent=mia?'Soltar':'Tomar'; $('waTomar').className='btn '+(mia?'btn-muted':'btn-primary');
     $('waCerrar').hidden=c.cerrada;
-    const vencida=yo.ventana!==false&&(!c.ultimo_entrante_at||Date.now()-new Date(c.ultimo_entrante_at)>864e5);
-    const nota=yo.falta.length?'Todavía no se puede contestar: falta terminar la conexión de WhatsApp.'
+    const ig=esIG(c), vencida=(ig||yo.ventana!==false)&&(!c.ultimo_entrante_at||Date.now()-new Date(c.ultimo_entrante_at)>864e5);
+    const nota=!ig&&yo.falta.length?'Todavía no se puede contestar: falta terminar la conexión de WhatsApp.'
       :ajena?'La está atendiendo '+c.asignado_a+'. Tocá Tomar si querés seguir vos.'
+      :vencida&&ig?'Pasaron más de 24 horas desde su último mensaje. Instagram no deja escribirle desde el panel: hacelo desde la app de Instagram.'
       :vencida?'Pasaron más de 24 horas desde su último mensaje. Para escribirle hace falta una plantilla aprobada por Meta.':'';
     $('waNota').textContent=nota; $('waNota').hidden=!nota;
     $('waTexto').disabled=!!nota; $('waEnviar').disabled=!!nota||enviando;
@@ -918,9 +933,19 @@ updateUI();
     if(abajo) caja.scrollTop=caja.scrollHeight;
   }
 
+  let errorIG='', proximoIG=0;
+  async function instagram(){
+    if(!yo||!yo.instagram||document.hidden||Date.now()<proximoIG) return;
+    proximoIG=Date.now()+(enWA()?45000:120000);
+    try{
+      const r=await fetch('/.netlify/functions/instagram',{method:'POST',headers:{'x-clave':clave},body:'{}'}), j=await r.json();
+      errorIG=j.error?'Instagram: '+j.error:''; if(j.nuevos) refrescar(); else avisoBase();
+    }catch(e){}
+  }
   async function refrescar(){
     clearTimeout(reloj);
     if(!yo) return;
+    instagram();
     const t=++turno, pedido=enWA()?tel:null;
     if(!document.hidden) try{
       const d=await api(null,'?accion=bandeja'+(pedido?'&tel='+pedido:''));
@@ -960,14 +985,16 @@ updateUI();
   // Cierre con tipificación: el resultado se carga solo en Clientes
   const origenes={}, cierre={};
   const RES=[['venta','Venta cerrada'],['presupuesto','Presupuesto enviado'],['interesado','Interesado, seguir'],['perdido','No compró'],['cliente','Ya era cliente'],['ajeno','No era una consulta']];
-  const ORI=[['Facebook Ads','Facebook'],['Instagram Ads','Instagram'],['Página web','Página web'],['Recomendación','Recomendación'],['WhatsApp directo','WhatsApp directo'],['Otro','Otro']];
+  const ORI=[['Facebook Ads','Facebook (anuncio)'],['Instagram Ads','Instagram (anuncio)'],['Instagram directo','Instagram directo'],['Página web','Página web'],['Recomendación','Recomendación'],['WhatsApp directo','WhatsApp directo'],['Otro','Otro']];
   function opciones(caja,lista,campo){$(caja).replaceChildren(...lista.map(([v,t])=>{const b=el('button','',t);b.type='button';b.setAttribute('aria-pressed',cierre[campo]===v);b.onclick=()=>{cierre[campo]=v;pintarCierre();};return b;}));}
   function pintarCierre(){
     const r=cierre.resultado, carga=['venta','presupuesto','interesado','perdido'].includes(r);
     opciones('ciResultado',RES,'resultado'); opciones('ciOrigen',ORI,'origen');
-    $('ciDatos').hidden=!carga; $('ciValorCaja').hidden=$('ciPresuCaja').hidden=!['venta','presupuesto'].includes(r); $('ciMotivoCaja').hidden=r!=='perdido';
+    $('ciDatos').hidden=!carga; $('ciValorCaja').hidden=$('ciPresuCaja').hidden=!['venta','presupuesto'].includes(r); $('ciMotivoCaja').hidden=r!=='perdido'; $('ciSeguirCaja').hidden=!['interesado','presupuesto'].includes(r);
+    opciones('ciSeguir',[[1,'Mañana'],[3,'En 3 días'],[7,'En 1 semana'],[30,'En 1 mes']].map(([n,t])=>[new Date(Date.now()+n*864e5).toLocaleDateString('en-CA',{timeZone:'America/Asuncion'}),t]),'seguimiento'); $('ciFecha').value=cierre.seguimiento||''; $('ciFecha').min=hoyPY();
     $('ciValorTexto').textContent=r==='venta'?'Precio acordado (Gs.)':'Monto del presupuesto (Gs.), si lo sabés'; $('ciError').hidden=true;
   }
+  $('ciFecha').onchange=()=>{cierre.seguimiento=$('ciFecha').value||null;pintarCierre();};
   function salirCierre(){$('ciForm').hidden=true;$('waCaja').classList.remove('cerrando');}
   $('ciCancelar').onclick=salirCierre;
   $('waCerrar').onclick=()=>{
@@ -975,7 +1002,7 @@ updateUI();
     if(!$('ciForm').hidden) return salirCierre();
     if(c.asignado_a&&c.asignado_a!==yo.nombre&&!confirm('La está atendiendo '+c.asignado_a+'. ¿La cerrás igual?')) return;
     const previa=(yo.rol==='equipo'?[]:state.opportunities).filter(o=>o.telefono===tel&&o.etapa!=='venta_cerrada').pop();
-    Object.assign(cierre,{resultado:null,origen:origenes[tel]||previa?.origen||null,cierre:crypto.randomUUID()});
+    Object.assign(cierre,{resultado:null,origen:origenes[tel]||previa?.origen||null,cierre:crypto.randomUUID(),seguimiento:new Date(Date.now()+3*864e5).toLocaleDateString('en-CA',{timeZone:'America/Asuncion'})});
     $('ciNombre').value=previa?.cliente||c.nombre||''; $('ciValor').value=previa?.valor||''; $('ciPresu').value=previa?.presupuesto||''; $('ciMotivo').selectedIndex=0;
     pintarCierre(); $('ciForm').hidden=false; $('waCaja').classList.add('cerrando'); $('ciForm').scrollTop=0;
   };

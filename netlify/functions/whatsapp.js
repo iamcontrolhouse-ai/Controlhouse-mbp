@@ -60,6 +60,15 @@ async function mediaQR(guardado) {
 async function verMedia(id) {
   const [m] = await db("wa_mensajes?select=media_id&id=eq." + id);
   if (!m || !m.media_id) return json(404, { error: "No hay archivo" });
+  if (m.media_id.startsWith("ig:")) {
+    const u = new URL(m.media_id.slice(3));
+    if (u.protocol !== "https:" || !/(^|\.)(fbcdn\.net|cdninstagram\.com|fbsbx\.com)$/.test(u.hostname)) return json(400, { error: "Archivo inválido" });
+    const r = await fetch(u, { redirect: "error" });
+    if (!r.ok) return json(502, { error: "Instagram ya no tiene ese archivo" });
+    const archivo = Buffer.from(await r.arrayBuffer());
+    if (archivo.length > 4 * 1024 * 1024) return json(413, { error: "El archivo es muy pesado para verlo acá" });
+    return { statusCode: 200, isBase64Encoded: true, headers: { "Content-Type": r.headers.get("content-type") || "application/octet-stream", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" }, body: archivo.toString("base64") };
+  }
   if (m.media_id.startsWith("ws:")) return mediaQR(m.media_id.slice(3));
   const auth = { headers: { Authorization: "Bearer " + process.env.WHATSAPP_TOKEN } };
   const info = await fetch(graph(encodeURIComponent(m.media_id)), auth);
@@ -109,7 +118,7 @@ async function despachar(tel, texto, autor) {
   // Aceptado no es entregado: con este número después se consulta si salió de verdad
   if (msgId) await cambiar("wa_mensajes?id=eq." + fila.id + "&wamid=eq." + fila.wamid, { wamid: "ws-m" + msgId }).catch((e) => console.error(e.message));
   // Lo que contesta Chloe queda como sin leer, para que el equipo lo vea
-  await cambiar(conv(tel), { ultimo_texto: texto.slice(0, 120), ultimo_at: new Date().toISOString(), cerrada: false, ...(autor === "Chloe" ? {} : { sin_leer: 0 }) })
+  await cambiar(conv(tel), { ultimo_texto: texto.slice(0, 120), ultimo_at: new Date().toISOString(), cerrada: false, ...(autor === "Chloe" ? {} : { sin_leer: 0, seguimiento: null }) })
     .catch((e) => console.error("Enviado sin actualizar:", e.message));
   return { ok: true };
 }
@@ -157,16 +166,25 @@ async function recordarGrupo(id, nombre) {
 async function enviar(yo, tel, textoCrudo) {
   const texto = String(textoCrudo || "").trim();
   if (!texto || texto.length > 4096) return json(400, { error: "El mensaje está vacío o es demasiado largo" });
-  if (faltantes().length) return json(503, { error: "WhatsApp todavía no está conectado" });
+  const esIG = tel.startsWith("ig");
+  if (esIG && texto.length > 1000) return json(400, { error: "Instagram acepta hasta 1000 letras por mensaje" });
+  if (esIG ? !process.env.META_IG_TOKEN : faltantes().length) return json(503, { error: (esIG ? "Instagram" : "WhatsApp") + " todavía no está conectado" });
 
   let [c] = await db(conv(tel));
   if (!c) return json(404, { error: "No existe esa conversación" });
   if (c.asignado_a && c.asignado_a !== yo.nombre) return json(409, { error: "La está atendiendo " + c.asignado_a });
-  if (!porQR() && (!c.ultimo_entrante_at || Date.now() - new Date(c.ultimo_entrante_at) > VENTANA))
+  if (esIG && (!c.ultimo_entrante_at || Date.now() - new Date(c.ultimo_entrante_at) > VENTANA))
+    return json(422, { error: "Pasaron más de 24 horas desde su último mensaje. Contestale desde la app de Instagram" });
+  if (!esIG && !porQR() && (!c.ultimo_entrante_at || Date.now() - new Date(c.ultimo_entrante_at) > VENTANA))
     return json(422, { error: "Pasaron más de 24 horas desde su último mensaje: hace falta una plantilla aprobada" });
   if (!c.asignado_a) {
     [c] = await cambiar(conv(tel, "&asignado_a=is.null"), { asignado_a: yo.nombre });
     if (!c) return json(409, { error: "Otra persona la tomó recién" });
+  }
+
+  if (esIG) {
+    const r = await require("./instagram.js").responder(tel, texto, yo.nombre);
+    return r.ok ? json(200, r) : json(502, { error: r.error });
   }
 
   if (porQR()) {
@@ -187,7 +205,7 @@ async function enviar(yo, tel, textoCrudo) {
   // Ya salió: si falla el guardado se avisa, para que nadie lo mande dos veces
   try {
     await db("wa_mensajes", { method: "POST", body: JSON.stringify({ wamid: res.messages[0].id, telefono: tel, direccion: "sale", autor: yo.nombre, texto, estado: "sent" }) });
-    await cambiar(conv(tel), { ultimo_texto: texto.slice(0, 120), ultimo_at: new Date().toISOString(), sin_leer: 0, cerrada: false });
+    await cambiar(conv(tel), { ultimo_texto: texto.slice(0, 120), ultimo_at: new Date().toISOString(), sin_leer: 0, cerrada: false, seguimiento: null });
   } catch (e) {
     console.error("Enviado sin guardar:", e.message);
     return json(200, { ok: true, aviso: "Se envió, pero no quedó guardado en el panel. No lo mandes de nuevo." });
@@ -195,8 +213,9 @@ async function enviar(yo, tel, textoCrudo) {
   return json(200, { ok: true });
 }
 
-const ORIGENES = ["Facebook Ads", "Instagram Ads", "Página web", "WhatsApp directo", "Recomendación", "Otro"];
+const ORIGENES = ["Facebook Ads", "Instagram Ads", "Instagram directo", "Página web", "WhatsApp directo", "Recomendación", "Otro"];
 const ETAPAS = { venta: "venta_cerrada", presupuesto: "presupuesto_enviado", interesado: "interesado", perdido: "perdido" };
+const SIGUE = ["interesado", "presupuesto"]; // todavía puede comprar: se agenda cuándo volver a escribirle
 const NO_CARGA = ["cliente", "ajeno"]; // ya era cliente, o no es una consulta: solo se cierra
 const origenDe = (tel, valor) => db("wa_ajustes?on_conflict=clave", { method: "POST", body: JSON.stringify({ clave: "origen_" + tel, valor, actualizado: new Date().toISOString() }) }, "resolution=merge-duplicates,return=minimal");
 // Solo si todavía no se sabía de dónde vino
@@ -251,7 +270,7 @@ function anotarCierre(data, yo, c, d, p) {
   // Una consulta que sigue abierta se actualiza; después de una venta, es una consulta nueva
   let o = ops.filter((x) => x.telefono === c.telefono).pop();
   if (!o || o.etapa === "venta_cerrada") { o = { id, telefono: c.telefono, valor: 0 }; ops.push(o); }
-  Object.assign(o, { cliente: d.nombre, origen: d.origen, etapa, cierreId: d.cierre, gestiono: yo.nombre, motivo: d.resultado === "perdido" ? d.motivo : "" });
+  Object.assign(o, { cliente: d.nombre, origen: d.origen, etapa, cierreId: d.cierre, gestiono: yo.nombre, motivo: d.resultado === "perdido" ? d.motivo : "", seguimiento: d.seguimiento });
   if (d.valor) o.valor = d.valor;
   if (p) { o.presupuesto = p.numero; o.valor = Number(p.total); }
   if (d.resultado === "venta" && p) obraDe(data, yo, p, o);
@@ -267,9 +286,12 @@ async function cerrarChat(yo, tel, d) {
   if (!carga && !NO_CARGA.includes(d.resultado)) return json(400, { error: "Elegí cómo terminó el chat" });
   const [c] = await db(conv(tel));
   if (!c) return json(404, { error: "No existe esa conversación" });
+  let seguimiento = null;
   if (carga) {
     const limpio = { resultado: d.resultado, origen: d.origen, cierre: String(d.cierre || ""), valor: Math.round(Number(d.valor) || 0),
-      motivo: String(d.motivo || "").trim().slice(0, 80), nombre: String(d.nombre || "").trim().slice(0, 60) || c.nombre || "+" + tel };
+      motivo: String(d.motivo || "").trim().slice(0, 80), nombre: String(d.nombre || "").trim().slice(0, 60) || c.nombre || "+" + tel,
+      seguimiento: SIGUE.includes(d.resultado) && /^\d{4}-\d\d-\d\d$/.test(d.seguimiento || "") && !isNaN(Date.parse(d.seguimiento)) ? d.seguimiento : null };
+    seguimiento = limpio.seguimiento;
     if (!ORIGENES.includes(limpio.origen)) return json(400, { error: "Elegí de dónde vino" });
     if (!/^[\w-]{8,60}$/.test(limpio.cierre) || limpio.valor < 0 || limpio.valor > 1e11) return json(400, { error: "Dato inválido" });
     let p = null;
@@ -285,7 +307,7 @@ async function cerrarChat(yo, tel, d) {
     if (p && d.resultado === "venta" && p.estado !== "aprobado") await marcarAprobado(yo, p);
     await origenDe(tel, limpio.origen).catch((e) => console.error("Origen:", e.message));
   }
-  await cambiar(conv(tel), { cerrada: true, sin_leer: 0, avisado: false, alertado: false });
+  await cambiar(conv(tel), { cerrada: true, sin_leer: 0, avisado: false, alertado: false, etapa: carga ? d.resultado : null, seguimiento });
   return json(200, { ok: true });
 }
 
@@ -316,11 +338,11 @@ exports.handler = async (event) => {
 
     if (event.httpMethod === "GET") {
       const q = event.queryStringParameters || {};
-      if (q.accion === "yo") return json(200, { ...yo, falta: faltantes(), ventana: !porQR(),
+      if (q.accion === "yo") return json(200, { ...yo, falta: faltantes(), instagram: !!process.env.META_IG_TOKEN, ventana: !porQR(),
         sesion: porQR() && !faltantes().length ? await pedirWasender("/status").then((s) => s.status || (s.data && s.data.status) || null, (e) => e.message) : null });
       if (q.accion === "media") return /^\d+$/.test(q.id || "") ? await verMedia(q.id) : json(400, { error: "Archivo inválido" });
       if (q.accion === "bandeja") {
-        const tel = /^\d{5,20}$/.test(q.tel || "") ? q.tel : null;
+        const tel = /^(ig)?\d{5,20}$/.test(q.tel || "") ? q.tel : null;
         const [lista, mensajes, [ajuste], [origen]] = await Promise.all([
           db("wa_conversaciones?select=*&order=ultimo_at.desc&limit=200"),
           tel ? db("wa_mensajes?select=id,wamid,direccion,autor,tipo,texto,media_id,estado,error,created_at&telefono=eq." + tel + "&order=created_at.desc,id.desc&limit=100") : [],
@@ -381,7 +403,7 @@ exports.handler = async (event) => {
     }
 
     const tel = String(d.tel || "");
-    if (!/^\d{5,20}$/.test(tel)) return json(400, { error: "Teléfono inválido" });
+    if (!/^(ig)?\d{5,20}$/.test(tel)) return json(400, { error: "Conversación inválida" });
     if (d.accion === "enviar") return await enviar(yo, tel, d.texto);
     if (d.accion === "leer") { await cambiar(conv(tel), { sin_leer: 0 }); return json(200, { ok: true }); }
     if (d.accion === "tomar") {
